@@ -1,0 +1,3929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1014">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>The Family Ledger</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='10' width='64' height='64' fill='%236e1d38'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-size='28' fill='%23e6c56a' font-family='Georgia'%3EFL%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #140e0c;
+    --ink: #f6f0e6;
+    --muted: #cbbba6;
+    --gold: #e6c56a;
+    --gold-deep: #a6842e;
+    --burg: #7a2340;
+    --burg-deep: #4c1226;
+    --felt: #1f7a45;
+    --danger: #c83a4a;
+    --panel: rgba(28, 16, 18, 0.94);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+    overflow: hidden;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button {
+    min-height: 44px;
+    padding: 10px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--gold);
+    background: linear-gradient(#8d2b4a, #64182f);
+    color: var(--ink);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:active { transform: translateY(1px); }
+  button.gold { background: linear-gradient(#f0d78a, #c9a24b); color: #2a1a10; font-weight: 700; }
+  button.ghost { background: transparent; }
+  button.danger { background: #8d2433; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  input, select {
+    min-height: 44px;
+    border-radius: 12px;
+    border: 1px solid #6d5a48;
+    background: #241816;
+    padding: 8px 12px;
+    font-size: 16px;
+    width: 100%;
+  }
+  h1, h2, h3 { font-family: Georgia, "Iowan Old Style", Palatino, serif; font-weight: 700; margin: 0; }
+  #boot, #lobby {
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px 32px;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(230, 197, 106, 0.16), transparent 55%),
+      radial-gradient(ellipse at 50% 100%, rgba(122, 35, 64, 0.35), transparent 50%),
+      var(--bg);
+  }
+  .ledger {
+    width: min(460px, 100%);
+    background: linear-gradient(180deg, #3a1c24, #241418 40%, #1a1012);
+    border: 1px solid var(--gold);
+    border-radius: 22px;
+    padding: 26px 22px 22px;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 220, 150, 0.12);
+  }
+  .ledger h1 { font-size: 40px; letter-spacing: -0.03em; color: var(--gold); text-align: center; }
+  .tagline { text-align: center; color: var(--muted); margin: 8px 0 18px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .row > * { flex: 1 1 auto; }
+  .banner {
+    background: rgba(230, 197, 106, 0.12);
+    border: 1px solid rgba(230, 197, 106, 0.4);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .hidden { display: none !important; }
+  div#game { height: 100dvh; display: flex; flex-direction: column; }
+  script { display: none !important; }
+  #maincol { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  #topbar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: calc(6px + env(safe-area-inset-top)) 10px 6px;
+    background: rgba(16, 10, 10, 0.92);
+    border-bottom: 1px solid rgba(230, 197, 106, 0.25);
+    z-index: 2;
+  }
+  .barline { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  #roundlabel { font-family: Georgia, serif; color: var(--gold); font-size: 15px; }
+  #contract { color: var(--muted); font-size: 13px; text-align: right; }
+  #scores { display: flex; gap: 6px; flex-wrap: wrap; padding-bottom: 2px; }
+  .pill {
+    flex: 0 0 auto;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    background: #2a1a1c;
+    border: 1px solid #4a342c;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 13px;
+  }
+  .pill.turn { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(230, 197, 106, 0.35); }
+  .pill.you { background: #3a2418; }
+  .pill b { color: var(--gold); }
+  #meldsline { color: var(--muted); font-size: 12px; white-space: normal; line-height: 1.35; }
+  #stage { flex: 1; min-height: 240px; position: relative; touch-action: none; }
+  #stage canvas { width: 100%; height: 100%; display: block; }
+  #dock {
+    max-height: 46dvh;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    background: var(--panel);
+    border-top: 1px solid rgba(230, 197, 106, 0.28);
+    padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+  }
+  #status { min-height: 1.3em; margin-bottom: 6px; font-size: 15px; }
+  #status.bad { color: #ffb4b8; }
+  #status.good { color: #ffe3a3; }
+  #actions, #hand { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  #hand { justify-content: flex-start; padding: 6px 0 8px; overflow: visible; }
+  #handwrap { position: relative; }
+  .cardchip {
+    flex: 0 0 auto;
+    width: 46px;
+    height: 66px;
+    border-radius: 7px;
+    border: 1px solid #d9c7a4;
+    background: #fbf6ee;
+    color: #1c1a22;
+    position: relative;
+    padding: 0;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.25);
+  }
+  .cardchip.red { color: #c81e3a; }
+  .cardchip.wild {
+    background: linear-gradient(160deg, #6d3b9e, #e0b44a);
+    color: #fff8ea;
+    border-color: #f0d78a;
+  }
+  .cardchip.sel { outline: 3px solid var(--gold); transform: translateY(-8px); }
+  .cardchip.fresh { box-shadow: 0 0 0 3px #e6c56a, 0 3px 0 rgba(0,0,0,0.25); }
+  .cardchip .src {
+    position: absolute; left: 0; right: 0; bottom: 2px;
+    font-size: 8px; font-weight: 800; letter-spacing: 0.03em; text-align: center; color: #6a4312;
+  }
+  .cardchip.wild .src { color: #fff8ea; }
+  #handhead { display: flex; justify-content: flex-end; margin-top: 2px; }
+  #btn-sort { min-height: 44px; padding: 8px 14px; }
+  .cardchip .corner { position: absolute; top: 3px; left: 4px; font-size: 11px; font-weight: 800; line-height: 1; }
+  .cardchip .big { font-family: Georgia, serif; font-size: 20px; }
+  .diebtn {
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0;
+    border-radius: 10px;
+    font-size: 28px;
+    background: #f4efe4;
+    color: #1c1a22;
+    border-color: #b9a88a;
+  }
+  .diebtn.locked { box-shadow: 0 0 0 3px var(--gold); }
+  #log {
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.35;
+    max-height: 88px;
+    overflow: auto;
+  }
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: #2a160f;
+    border: 1px solid var(--gold);
+    color: var(--ink);
+    padding: 10px 14px;
+    border-radius: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.2s ease;
+    z-index: 20;
+    max-width: min(92vw, 420px);
+    text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 4, 4, 0.72);
+    z-index: 15;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 12px;
+  }
+  #modal .sheet, .rulesheet {
+    width: min(560px, 100%);
+    max-height: min(86dvh, 760px);
+    overflow: auto;
+    background: #241418;
+    border: 1px solid var(--gold);
+    border-radius: 18px 18px 12px 12px;
+    padding: 16px 16px 18px;
+  }
+  .scoretable { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+  .scoretable th, .scoretable td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #3a2a28; }
+  .muted { color: var(--muted); }
+  .roomid {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 28px;
+    letter-spacing: 0.12em;
+    text-align: center;
+    color: var(--gold);
+    margin: 8px 0;
+  }
+  #lobby-seats { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+  .sheet h2 { color: var(--gold); margin-bottom: 8px; }
+  .sheet p, .sheet li { margin: 6px 0; line-height: 1.4; }
+  .sheet ul { margin: 6px 0 6px 18px; padding: 0; }
+  @media (max-width: 720px) {
+    .cardchip { width: 42px; height: 60px; }
+    .cardchip .big { font-size: 18px; }
+    #dock { max-height: 52dvh; }
+  }
+  @media (max-height: 500px) {
+    #topbar { gap: 2px; padding: 4px 8px 2px; }
+    #meldsline { display: none; }
+    #stage { min-height: 96px; }
+    #dock { max-height: none; overflow: visible; padding-top: 4px; padding-bottom: 6px; }
+    #status { font-size: 13px; margin-bottom: 4px; }
+    #log { display: none; }
+    .diebtn { width: 44px; height: 44px; min-height: 44px; font-size: 22px; }
+    .cardchip { width: 34px; height: 48px; }
+    .cardchip .big { font-size: 16px; }
+    .cardchip .src { font-size: 7px; bottom: 0; }
+    #hand { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+  }
+  @media (min-width: 980px) {
+    div#game { flex-direction: row; }
+    #maincol { flex: 1; min-height: 0; }
+    #dock { width: 360px; max-height: 100dvh; border-top: 0; border-left: 1px solid rgba(230, 197, 106, 0.28); }
+    #log { max-height: 220px; }
+  }
+</style>
+</head>
+<body>
+<div id="boot">Shuffling the ledger…</div>
+<div id="lobby" class="hidden">
+  <div class="ledger">
+    <h1>The Family Ledger</h1>
+    <p class="tagline">A 4-player contract rummy with dice, dirty melds, a rotating Boss, and a bounty on first place.</p>
+    <div id="invite-banner" class="banner hidden"></div>
+    <label for="name">Your name</label>
+    <input id="name" maxlength="18" autocomplete="nickname" placeholder="Your name">
+    <div class="row">
+      <button id="btn-solo" class="gold" type="button">Solo vs. 3 AI Bots</button>
+    </div>
+    <div class="row">
+      <button id="btn-host" type="button">Host Room</button>
+      <button id="btn-rules" class="ghost" type="button">Rules</button>
+    </div>
+    <div class="row">
+      <input id="room" placeholder="Room ID or invite link" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button id="btn-join" type="button">Join Room</button>
+    </div>
+    <p class="muted" style="font-size:13px;margin-top:14px">Host a room, copy the invite into Discord, and three friends join from the same page. Or sit down with Aunt Mae, Uncle Sal, and Cousin Vinnie right now.</p>
+    <div id="lobby-room" class="hidden">
+      <div class="roomid" id="room-code"></div>
+      <div id="lobby-seats"></div>
+      <p id="lobby-note" class="muted" style="font-size:13px"></p>
+      <div class="row">
+        <button id="btn-copy" class="gold" type="button">Copy invite link</button>
+        <button id="btn-start" type="button" disabled>Start game</button>
+      </div>
+      <div class="row"><button id="btn-leave" class="ghost" type="button">Leave</button></div>
+    </div>
+  </div>
+</div>
+<div id="game" class="hidden">
+  <div id="maincol">
+    <header id="topbar">
+      <div class="barline">
+        <div id="roundlabel"></div>
+        <div id="contract"></div>
+      </div>
+      <div id="scores"></div>
+      <div id="meldsline"></div>
+    </header>
+    <div id="stage"><canvas id="c"></canvas></div>
+  </div>
+  <section id="dock">
+    <div id="status"></div>
+    <div id="actions"></div>
+    <div id="handwrap"><div id="handhead"><button id="btn-sort" type="button">Sort hand</button></div><div id="hand"></div></div>
+    <div id="log"></div>
+    <div class="row">
+      <button id="btn-ingame-rules" class="ghost" type="button">Rules</button>
+      <button id="btn-leave-game" class="ghost" type="button">Leave table</button>
+    </div>
+  </section>
+</div>
+<div id="modal" class="hidden"></div>
+<div id="toast" role="status"></div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+<script type="module">
+import * as THREE_NS from 'three';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+const THREE = Object.assign({}, THREE_NS);
+THREE.OrbitControls = OrbitControls;
+window.THREE = THREE;
+window.dispatchEvent(new Event('fl-libs'));
+</script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script id="game">
+'use strict';
+/**
+ * The Family Ledger — one file, no build.
+ * Deck: 4 suits × Ace–King (13 ranks) × 5 copies = 260, plus 10 Wilds = 270.
+ * Ace is worth 1, Jack 11, Queen 12, King 13. Runs do not wrap.
+ * Five copies of every suited card keep a normal round (draw 2 per turn)
+ * from emptying the stock. If it still runs out, the discard pile is
+ * shuffled back in and its top card stays.
+ */
+const COPIES = 5;
+const WILDS = 10;
+const MAX_RANK = 13;
+const DECK_SIZE = 4 * MAX_RANK * COPIES + WILDS;
+const SUITS = [
+  { id: 'S', sym: '\u2660', name: 'Spades', red: false },
+  { id: 'H', sym: '\u2665', name: 'Hearts', red: true },
+  { id: 'D', sym: '\u2666', name: 'Diamonds', red: true },
+  { id: 'C', sym: '\u2663', name: 'Clubs', red: false }
+];
+const CONTRACTS = {
+  1: { label: '2 sets of 3', slots: [{ type: 'set', n: 3 }, { type: 'set', n: 3 }] },
+  2: { label: '1 set of 3 + 1 run of 4', slots: [{ type: 'set', n: 3 }, { type: 'run', n: 4 }] },
+  3: { label: '2 sets of 4', slots: [{ type: 'set', n: 4 }, { type: 'set', n: 4 }] },
+  4: { label: '1 set of 4 + 1 run of 5', slots: [{ type: 'set', n: 4 }, { type: 'run', n: 5 }] }
+};
+const ACTIONS = new Set([
+  'chooseBossSuit', 'drawDeck', 'drawDiscard', 'rollDice', 'toggleLock', 'acceptDice',
+  'chooseDouble', 'chooseRaidCard', 'skipRaid', 'layOpening', 'laySet', 'layRun', 'layOff',
+  'layDirty', 'discard', 'callBluff', 'passBluff', 'proposeTrade', 'respondTrade', 'advance',
+  'dealRound', 'sortHand'
+]);
+
+function suitInfo(id) { return SUITS.find(s => s.id === id) || null; }
+function cleanName(s) {
+  const t = String(s || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 18);
+  return t || 'Guest';
+}
+function rankLabel(rank) {
+  if (rank === 1) return 'A';
+  if (rank === 11) return 'J';
+  if (rank === 12) return 'Q';
+  if (rank === 13) return 'K';
+  return String(rank);
+}
+function rankWord(rank, plural) {
+  const name = { 1: 'Ace', 11: 'Jack', 12: 'Queen', 13: 'King' }[rank];
+  if (name) return plural ? name + 's' : name;
+  return String(rank) + (plural ? 's' : '');
+}
+function cardName(c) {
+  if (!c) return 'a card';
+  if (c.wild) return 'Wild';
+  const s = suitInfo(c.suit);
+  return rankLabel(c.rank) + (s ? s.sym : '');
+}
+function rawPoints(cards) {
+  return cards.reduce((sum, c) => sum + (c.wild ? 0 : c.rank), 0);
+}
+function cardMeldPoints(card, bossSuit) {
+  if (!card || card.wild) return 0;
+  return card.suit === bossSuit ? card.rank * 2 : card.rank;
+}
+function declaredPoints(decl, bossSuit) {
+  if (!decl) return 0;
+  if (decl.kind === 'set') return decl.rank * decl.count;
+  let sum = 0;
+  for (let r = decl.start; r < decl.start + decl.length; r++) sum += decl.suit === bossSuit ? r * 2 : r;
+  return sum;
+}
+function declText(d) {
+  if (!d) return 'a meld';
+  if (d.kind === 'set') return 'a set of ' + d.count + ' ' + rankWord(d.rank, true);
+  const sym = suitInfo(d.suit);
+  const end = d.start + d.length - 1;
+  return 'a run of ' + d.length + ' ' + (sym ? sym.sym : '') + ' from ' + rankLabel(d.start) + ' to ' + rankLabel(end);
+}
+function meldLabel(m) {
+  if (!m) return 'meld';
+  if (m.kind === 'set') {
+    const n = m.cards ? m.cards.length : 0;
+    return 'set of ' + n + ' ' + rankWord(m.setRank, true);
+  }
+  const sym = suitInfo(m.runSuit);
+  const end = (m.runStart || 0) + (m.runLength || 0) - 1;
+  return 'run ' + (sym ? sym.sym : '') + ' ' + rankLabel(m.runStart) + '\u2013' + rankLabel(end);
+}
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function rollDie(rng) {
+  const n = Math.floor(rng() * 6);
+  return Math.min(6, Math.max(1, n + 1));
+}
+function analyzeDice(dice) {
+  const c = [0, 0, 0, 0, 0, 0, 0];
+  for (const d of dice) if (d >= 1 && d <= 6) c[d]++;
+  if (c[6] >= 3) return { type: 'bust', sixes: c[6] };
+  let bestN = 0, bestFace = 0;
+  for (let f = 1; f <= 5; f++) if (c[f] > bestN) { bestN = c[f]; bestFace = f; }
+  if (bestN >= 5) return { type: 'five', face: bestFace };
+  if (bestN >= 4) return { type: 'four', face: bestFace };
+  if (bestN >= 3) return { type: 'three', face: bestFace };
+  return { type: 'none' };
+}
+function validSet(cards, minN) {
+  if (!cards || cards.length < minN) return null;
+  const wilds = cards.filter(c => c.wild);
+  const naturals = cards.filter(c => !c.wild);
+  if (wilds.length > 1 || naturals.length === 0) return null;
+  const rank = naturals[0].rank;
+  if (naturals.some(c => c.rank !== rank)) return null;
+  return { kind: 'set', setRank: rank, wildAsRank: wilds.length ? rank : null, cards };
+}
+function validRun(cards, minN) {
+  if (!cards || cards.length < minN) return null;
+  const wilds = cards.filter(c => c.wild);
+  const naturals = cards.filter(c => !c.wild);
+  if (wilds.length > 1 || naturals.length === 0) return null;
+  const suit = naturals[0].suit;
+  if (naturals.some(c => c.suit !== suit)) return null;
+  const ranks = naturals.map(c => c.rank).sort((a, b) => a - b);
+  if (new Set(ranks).size !== ranks.length) return null;
+  const lo = ranks[0], hi = ranks[ranks.length - 1];
+  const missing = [];
+  for (let r = lo; r <= hi; r++) if (ranks.indexOf(r) < 0) missing.push(r);
+  if (wilds.length === 0) {
+    if (missing.length) return null;
+    return { kind: 'run', runSuit: suit, runStart: lo, runLength: ranks.length, wildAsRank: null, cards };
+  }
+  if (missing.length === 1) {
+    return { kind: 'run', runSuit: suit, runStart: lo, runLength: hi - lo + 1, wildAsRank: missing[0], cards };
+  }
+  if (missing.length === 0) {
+    if (hi < MAX_RANK) return { kind: 'run', runSuit: suit, runStart: lo, runLength: hi - lo + 2, wildAsRank: hi + 1, cards };
+    if (lo > 1) return { kind: 'run', runSuit: suit, runStart: lo - 1, runLength: hi - lo + 2, wildAsRank: lo - 1, cards };
+  }
+  return null;
+}
+function matchesDeclaration(cards, decl) {
+  if (!decl) return false;
+  if (decl.kind === 'set') {
+    if (cards.length !== decl.count) return false;
+    const info = validSet(cards, decl.count);
+    return !!(info && info.setRank === decl.rank);
+  }
+  if (cards.length !== decl.length) return false;
+  const need = [];
+  for (let r = decl.start; r < decl.start + decl.length; r++) need.push(r);
+  const wilds = cards.filter(c => c.wild);
+  const naturals = cards.filter(c => !c.wild);
+  if (wilds.length > 1) return false;
+  if (naturals.some(c => c.suit !== decl.suit)) return false;
+  const have = new Set(naturals.map(c => c.rank));
+  if (have.size !== naturals.length) return false;
+  for (const r of have) if (need.indexOf(r) < 0) return false;
+  let miss = 0;
+  for (const r of need) if (!have.has(r)) miss++;
+  return miss === wilds.length;
+}
+function normalizeDecl(raw, n) {
+  if (!raw) return null;
+  if (raw.kind === 'set') {
+    const rank = +raw.rank;
+    if (!(rank >= 1 && rank <= MAX_RANK) || n < 3) return null;
+    return { kind: 'set', rank, count: n };
+  }
+  if (raw.kind === 'run') {
+    const start = +raw.start;
+    if (!suitInfo(raw.suit) || n < 4) return null;
+    if (!(start >= 1) || start + n - 1 > MAX_RANK) return null;
+    return { kind: 'run', suit: raw.suit, start, length: n, count: n };
+  }
+  return null;
+}
+function cardKey(cards) { return cards.map(c => c.id).slice().sort().join(','); }
+
+function setCandidates(cards, minN) {
+  const out = [];
+  const seen = new Set();
+  const wilds = cards.filter(c => c.wild);
+  const byRank = new Map();
+  for (const c of cards) if (!c.wild) {
+    if (!byRank.has(c.rank)) byRank.set(c.rank, []);
+    byRank.get(c.rank).push(c);
+  }
+  function push(group) {
+    const info = validSet(group, minN);
+    if (!info) return;
+    const k = cardKey(info.cards);
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push(info);
+  }
+  for (const naturals of byRank.values()) {
+    for (let n = minN; n <= naturals.length; n++) push(naturals.slice(0, n));
+    if (wilds.length) {
+      for (let take = Math.max(1, minN - 1); take <= naturals.length; take++) {
+        if (take + 1 < minN) continue;
+        push(naturals.slice(0, take).concat([wilds[0]]));
+      }
+    }
+  }
+  return out;
+}
+function runCandidates(cards, minN) {
+  const out = [];
+  const seen = new Set();
+  const wilds = cards.filter(c => c.wild);
+  for (let s = 0; s < SUITS.length; s++) {
+    const suit = SUITS[s].id;
+    const naturals = cards.filter(c => !c.wild && c.suit === suit);
+    const byRank = new Map();
+    for (const c of naturals) {
+      if (!byRank.has(c.rank)) byRank.set(c.rank, []);
+      byRank.get(c.rank).push(c);
+    }
+    for (let start = 1; start <= MAX_RANK; start++) {
+      for (let len = minN; len <= MAX_RANK - start + 1; len++) {
+        const group = [];
+        let holes = 0;
+        let ok = true;
+        for (let r = start; r < start + len; r++) {
+          const pile = byRank.get(r);
+          if (pile && pile.length) group.push(pile[0]);
+          else { holes++; if (holes > 1) { ok = false; break; } }
+        }
+        if (!ok) continue;
+        if (holes === 1) {
+          if (!wilds.length) continue;
+          group.push(wilds[0]);
+        }
+        const info = validRun(group, minN);
+        if (!info || info.runLength < minN) continue;
+        const k = cardKey(info.cards);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        out.push(info);
+      }
+    }
+  }
+  return out;
+}
+function candidatesFor(cards, slot) {
+  return slot.type === 'set' ? setCandidates(cards, slot.n) : runCandidates(cards, slot.n);
+}
+function partitionContract(cards, slots) {
+  function rec(remaining, si) {
+    if (si === slots.length) return remaining.length === 0 ? [] : null;
+    const cands = candidatesFor(remaining, slots[si]).slice();
+    cands.sort((a, b) => b.cards.length - a.cards.length);
+    for (let i = 0; i < cands.length; i++) {
+      const used = new Set(cands[i].cards.map(c => c.id));
+      const rest = remaining.filter(c => !used.has(c.id));
+      const tail = rec(rest, si + 1);
+      if (tail) return [cands[i]].concat(tail);
+    }
+    return null;
+  }
+  return rec(cards.slice(), 0);
+}
+function suggestOpening(hand, slots) {
+  function rec(remaining, si) {
+    if (si === slots.length) return [];
+    const cands = candidatesFor(remaining, slots[si]).filter(c => c.cards.length === slots[si].n);
+    cands.sort((a, b) => rawPoints(b.cards) - rawPoints(a.cards));
+    for (let i = 0; i < cands.length; i++) {
+      const used = new Set(cands[i].cards.map(c => c.id));
+      const rest = remaining.filter(c => !used.has(c.id));
+      const tail = rec(rest, si + 1);
+      if (tail) return [cands[i]].concat(tail);
+    }
+    return null;
+  }
+  return rec(hand, 0);
+}
+
+function publicCard(c) { return { id: c.id, suit: c.suit, rank: c.rank, wild: !!c.wild }; }
+
+const BOT_FILL_NAMES = ['Aunt Mae', 'Uncle Sal', 'Cousin Vinnie', 'Grandma Rose'];
+function seatsWithBots(humanNames) {
+  const names = (humanNames || []).slice(0, 4).map(cleanName);
+  const bots = names.map(() => false);
+  const taken = {};
+  names.forEach(n => { taken[n.toLowerCase()] = true; });
+  let i = 0;
+  while (names.length < 4) {
+    const name = BOT_FILL_NAMES[i] || ('House Bot ' + (i + 1));
+    i++;
+    if (taken[name.toLowerCase()]) continue;
+    taken[name.toLowerCase()] = true;
+    names.push(name);
+    bots.push(true);
+  }
+  return { names: names, bots: bots };
+}
+
+class Game {
+  constructor(opts) {
+    opts = opts || {};
+    const names = opts.names || ['You', 'Aunt Mae', 'Uncle Sal', 'Cousin Vinnie'];
+    const bots = opts.bots || [false, true, true, true];
+    this.rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
+    this.networked = !!opts.networked;
+    this.players = names.map((name, seat) => ({
+      seat: seat,
+      name: cleanName(name),
+      bot: !!bots[seat],
+      hand: [],
+      melds: [],
+      score: 0,
+      goOuts: 0,
+      opened: false,
+      wentOut: false,
+      bluffThisRound: 0
+    }));
+    this.messages = [];
+    this.history = [];
+    this.round = 0;
+    this.seq = 0;
+    this._nid = 1;
+    this._mid = 1;
+    this.reshuffles = 0;
+    this.paused = false;
+    this.pauseReason = '';
+    this.arrivals = [];
+    this.dealSerial = 0;
+  }
+  start() { this.startRound(); }
+  _log(msg) {
+    this.messages.push(msg);
+    if (this.messages.length > 120) this.messages.shift();
+  }
+  _ok(extra) {
+    this.seq++;
+    return Object.assign({ ok: true }, extra || {});
+  }
+  _fail(message) { return { ok: false, error: message }; }
+  _require(seat, phases) {
+    const list = Array.isArray(phases) ? phases : [phases];
+    if (this.paused) return 'The table is paused.';
+    if (list.indexOf(this.phase) < 0) return 'You cannot do that right now.';
+    if (seat !== this.turn) return 'Wait for your turn.';
+    return null;
+  }
+  _shuffle(list) {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(this.rng() * (i + 1));
+      const tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+    }
+    return list;
+  }
+  _buildDeck() {
+    const cards = [];
+    for (let s = 0; s < SUITS.length; s++) {
+      for (let r = 1; r <= MAX_RANK; r++) {
+        for (let k = 0; k < COPIES; k++) {
+          cards.push({ id: 'c' + (this._nid++), suit: SUITS[s].id, rank: r, wild: false });
+        }
+      }
+    }
+    for (let k = 0; k < WILDS; k++) cards.push({ id: 'c' + (this._nid++), suit: null, rank: 0, wild: true });
+    return cards;
+  }
+  _canDrawDeck() { return this.deck.length > 0 || this.discardPile.length > 1; }
+  _canDrawDiscard() { return this.discardPile.length > 0; }
+  _reshuffle() {
+    if (this.discardPile.length <= 1) return false;
+    const top = this.discardPile.pop();
+    const rest = this.discardPile;
+    this.discardPile = [top];
+    this._shuffle(rest);
+    this.deck = rest;
+    this.reshuffles++;
+    this._log('The discard pile is shuffled back into the deck.');
+    return true;
+  }
+  _drawOne() {
+    if (!this.deck.length) this._reshuffle();
+    if (!this.deck.length) return null;
+    return this.deck.pop();
+  }
+  _peek(hand, ids) {
+    if (!ids || !ids.length) return null;
+    if (new Set(ids).size !== ids.length) return null;
+    const out = [];
+    for (let i = 0; i < ids.length; i++) {
+      const card = hand.find(c => c.id === ids[i]);
+      if (!card) return null;
+      out.push(card);
+    }
+    return out;
+  }
+  _take(hand, ids) {
+    const out = [];
+    for (let i = 0; i < ids.length; i++) {
+      const idx = hand.findIndex(c => c.id === ids[i]);
+      if (idx < 0) return null;
+      out.push(hand.splice(idx, 1)[0]);
+    }
+    return out;
+  }
+  _makeMeld(seat, info, extra) {
+    return Object.assign({
+      id: 'm' + (this._mid++),
+      owner: seat,
+      cards: info.cards.slice(),
+      kind: info.kind,
+      faceUp: true,
+      dirty: false,
+      stood: false,
+      declaration: null,
+      multiplier: 1,
+      setRank: info.setRank || null,
+      runSuit: info.runSuit || null,
+      runStart: info.runStart || null,
+      runLength: info.runLength || null,
+      wildAsRank: info.wildAsRank || null
+    }, extra || {});
+  }
+  _syncMeld(meld) {
+    if (!meld.cards.length) return false;
+    const info = meld.kind === 'set' ? validSet(meld.cards, 3) : validRun(meld.cards, 4);
+    if (!info) return false;
+    meld.setRank = info.setRank || null;
+    meld.runSuit = info.runSuit || null;
+    meld.runStart = info.runStart || null;
+    meld.runLength = info.runLength || null;
+    meld.wildAsRank = info.wildAsRank || null;
+    return true;
+  }
+  _dissolveIfBroken(player, meld) {
+    if (!meld.cards.length) {
+      player.melds = player.melds.filter(m => m.id !== meld.id);
+      return;
+    }
+    if (this._syncMeld(meld)) return;
+    const back = meld.cards.splice(0, meld.cards.length);
+    for (const c of back) player.hand.push(c);
+    player.melds = player.melds.filter(m => m.id !== meld.id);
+    this._log(player.name + "'s meld breaks. The leftover cards return to their hand.");
+  }
+  _findMeld(id) {
+    for (const p of this.players) {
+      const m = p.melds.find(x => x.id === id);
+      if (m) return { player: p, meld: m };
+    }
+    return null;
+  }
+  _updateBounty() {
+    if (this.round < 2) { this.bountySeat = null; return; }
+    let best = 0;
+    for (let s = 1; s < 4; s++) {
+      const a = this.players[s], b = this.players[best];
+      if (a.score > b.score || (a.score === b.score && a.goOuts > b.goOuts)) best = s;
+    }
+    this.bountySeat = best;
+  }
+  _winners() {
+    let bestScore = -1e9;
+    for (const p of this.players) if (p.score > bestScore) bestScore = p.score;
+    let top = this.players.filter(p => p.score === bestScore);
+    const bestGo = Math.max.apply(null, top.map(p => p.goOuts));
+    top = top.filter(p => p.goOuts === bestGo);
+    return top.map(p => ({ seat: p.seat, name: p.name, score: p.score, goOuts: p.goOuts }));
+  }
+  startRound() {
+    if (this.round >= 4 && this.phase === 'gameEnd') return;
+    this.round += 1;
+    if (this.round > 4) { this.phase = 'gameEnd'; return; }
+    this.bossSeat = (this.round - 1) % 4;
+    this.turn = this.bossSeat;
+    this.bossSuit = null;
+    this.bossRevealed = false;
+    this.outSeat = null;
+    this.bluff = null;
+    this.pendingTrade = null;
+    this.effect = null;
+    this._ending = false;
+    this.dice = [0, 0, 0, 0, 0];
+    this.locks = [false, false, false, false, false];
+    this.rollsUsed = 0;
+    this.rollSerial = this.rollSerial || 0;
+    this.drawnIds = [];
+    this.arrivals = [];
+    this.tradeUsed = false;
+    this.dirtyLaidThisTurn = false;
+    this.meldedThisTurn = false;
+    this.deck = this._shuffle(this._buildDeck());
+    this.discardPile = [];
+    for (const p of this.players) {
+      p.hand = [];
+      p.melds = [];
+      p.opened = false;
+      p.wentOut = false;
+      p.bluffThisRound = 0;
+    }
+    this.phase = 'deal';
+    this._updateBounty();
+    const boss = this.players[this.bossSeat];
+    this._log('Round ' + this.round + ' \u2014 ' + CONTRACTS[this.round].label + '. ' + boss.name + ' is the Boss. No cards are dealt yet.');
+  }
+  dealRound(seat) {
+    if (this.phase !== 'deal') return this._fail('The cards are already dealt.');
+    if (seat !== 0) return this._fail('Only the host deals.');
+    if (this.deck.length < 45) return this._fail('The deck is short a deal.');
+    for (let i = 0; i < 11; i++) for (const p of this.players) p.hand.push(this.deck.pop());
+    this.discardPile.push(this.deck.pop());
+    this.dealSerial = (this.dealSerial || 0) + 1;
+    this.phase = 'bossPick';
+    const boss = this.players[this.bossSeat];
+    this._log('The cards are dealt. ' + boss.name + ' chooses the secret suit.');
+    return this._ok();
+  }
+  sortHand(seat) {
+    const p = this.players[seat];
+    if (!p) return this._fail('No such seat.');
+    const suitOrder = {};
+    SUITS.forEach((s, i) => { suitOrder[s.id] = i; });
+    const keyed = p.hand.map((c, i) => ({ c: c, i: i }));
+    keyed.sort((a, b) => {
+      if (!!a.c.wild !== !!b.c.wild) return a.c.wild ? 1 : -1;
+      if (a.c.rank !== b.c.rank) return a.c.rank - b.c.rank;
+      const sa = suitOrder[a.c.suit] == null ? 9 : suitOrder[a.c.suit];
+      const sb = suitOrder[b.c.suit] == null ? 9 : suitOrder[b.c.suit];
+      if (sa !== sb) return sa - sb;
+      return a.i - b.i;
+    });
+    p.hand = keyed.map(k => k.c);
+    return this._ok();
+  }
+  _arrive(seat, card, source) {
+    if (!card) return;
+    this.arrivals.push({ seat: seat, id: card.id, source: source });
+  }
+  _beginTurn() {
+    this.phase = 'draw';
+    this.drawnIds = [];
+    this.arrivals = [];
+    this.locks = [false, false, false, false, false];
+    this.rollsUsed = 0;
+    this.dice = [0, 0, 0, 0, 0];
+    this.effect = null;
+    this.tradeUsed = false;
+    this.pendingTrade = null;
+    this.dirtyLaidThisTurn = false;
+    this.meldedThisTurn = false;
+    this.bluff = null;
+    if (!this._canDrawDeck() && !this._canDrawDiscard()) {
+      this._log('No cards left to draw. The turn moves on to the dice.');
+      this.phase = 'dice';
+    }
+  }
+  chooseBossSuit(seat, suit) {
+    if (this.phase !== 'bossPick') return this._fail('The Boss already chose.');
+    if (seat !== this.bossSeat) return this._fail('Only the Boss chooses the secret suit.');
+    if (!suitInfo(suit)) return this._fail('Pick a suit.');
+    this.bossSuit = suit;
+    this._log(this.players[seat].name + ' locked in a secret suit.');
+    this._beginTurn();
+    return this._ok();
+  }
+  drawDeck(seat) {
+    const err = this._require(seat, 'draw');
+    if (err) return this._fail(err);
+    const got = [];
+    for (let i = 0; i < 2; i++) {
+      const c = this._drawOne();
+      if (c) got.push(c);
+    }
+    if (!got.length) return this._fail('No cards left to draw.');
+    const hand = this.players[seat].hand;
+    for (const c of got) { hand.push(c); this.drawnIds.push(c.id); this._arrive(seat, c, 'deck'); }
+    this.phase = 'dice';
+    this._log(this.players[seat].name + ' draws ' + got.length + ' from the deck.');
+    return this._ok();
+  }
+  drawDiscard(seat) {
+    const err = this._require(seat, 'draw');
+    if (err) return this._fail(err);
+    if (!this.discardPile.length) return this._fail('The discard pile is empty.');
+    const c = this.discardPile.pop();
+    this.players[seat].hand.push(c);
+    this.drawnIds.push(c.id);
+    this._arrive(seat, c, 'discard');
+    this.phase = 'dice';
+    this._log(this.players[seat].name + ' takes ' + cardName(c) + ' from the discard pile.');
+    return this._ok();
+  }
+  rollDice(seat) {
+    const err = this._require(seat, 'dice');
+    if (err) return this._fail(err);
+    if (this.rollsUsed >= 3) return this._fail('No rerolls left.');
+    if (this.rollsUsed > 0 && this.locks.every(Boolean)) return this._fail('Unlock a die to reroll.');
+    for (let i = 0; i < 5; i++) {
+      if (this.rollsUsed === 0 || !this.locks[i]) this.dice[i] = rollDie(this.rng);
+    }
+    this.rollsUsed++;
+    this.rollSerial++;
+    const left = 3 - this.rollsUsed;
+    this._log(this.players[seat].name + ' rolls ' + this.dice.join(' ') + ' (' + left + ' reroll' + (left === 1 ? '' : 's') + ' left).');
+    return this._ok();
+  }
+  toggleLock(seat, index) {
+    const err = this._require(seat, 'dice');
+    if (err) return this._fail(err);
+    if (this.rollsUsed === 0) return this._fail('Roll before locking dice.');
+    if (this.rollsUsed >= 3) return this._fail('No rerolls left.');
+    index = +index;
+    if (!(index >= 0 && index <= 4)) return this._fail('No such die.');
+    this.locks[index] = !this.locks[index];
+    return this._ok();
+  }
+  acceptDice(seat) {
+    const err = this._require(seat, 'dice');
+    if (err) return this._fail(err);
+    if (this.rollsUsed === 0) return this._fail('Roll the dice first.');
+    const analysis = analyzeDice(this.dice);
+    const name = this.players[seat].name;
+    if (analysis.type === 'bust') return this._bust(seat);
+    if (analysis.type === 'five') {
+      const got = [];
+      for (let i = 0; i < 3; i++) {
+        const c = this._drawOne();
+        if (c) { this.players[seat].hand.push(c); got.push(c); this._arrive(seat, c, 'bonus'); }
+      }
+      this._log(name + ' rolls five ' + analysis.face + 's and draws ' + got.length + ' bonus card' + (got.length === 1 ? '' : 's') + '.');
+      this.phase = 'meld';
+      return this._ok();
+    }
+    if (analysis.type === 'four') {
+      this.effect = { type: 'raid', face: analysis.face, target: null, need: 0, stolen: [] };
+      if (!this._raidOptions(seat).length) {
+        this._log('Four ' + analysis.face + 's, but nobody has a face-up meld to raid.');
+        this.effect = null;
+        this.phase = 'meld';
+        return this._ok();
+      }
+      this.phase = 'diceEffect';
+      this._log('Four ' + analysis.face + 's! ' + name + ' may raid a face-up meld.');
+      return this._ok();
+    }
+    if (analysis.type === 'three') {
+      const melds = this.players[seat].melds.filter(m => m.faceUp);
+      if (!melds.length) {
+        this._log('Three ' + analysis.face + 's, but ' + name + ' has no face-up meld to double.');
+        this.phase = 'meld';
+        return this._ok();
+      }
+      if (melds.length === 1) {
+        melds[0].multiplier *= 2;
+        this._log(name + ' doubles ' + meldLabel(melds[0]) + ' (now \u00d7' + melds[0].multiplier + ').');
+        this.phase = 'meld';
+        return this._ok();
+      }
+      this.effect = { type: 'double', face: analysis.face };
+      this.phase = 'diceEffect';
+      this._log('Three ' + analysis.face + 's! Double one of your face-up melds.');
+      return this._ok();
+    }
+    this._log('No three of a kind. On to the meld.');
+    this.phase = 'meld';
+    return this._ok();
+  }
+  _bust(seat) {
+    const hand = this.players[seat].hand;
+    const dumped = [];
+    for (const id of this.drawnIds) {
+      const idx = hand.findIndex(c => c.id === id);
+      if (idx >= 0) dumped.push(hand.splice(idx, 1)[0]);
+    }
+    for (const c of dumped) this.discardPile.push(c);
+    this.drawnIds = [];
+    const left = new Set(hand.map(c => c.id));
+    this.arrivals = (this.arrivals || []).filter(a => a.seat !== seat || left.has(a.id));
+    this._log(this.players[seat].name + ' BUSTS on sixes and throws back the cards just drawn.');
+    if (!hand.length) return this._goOut(seat, 'play');
+    this.effect = { type: 'bust' };
+    this.phase = 'discard';
+    return this._ok();
+  }
+  chooseDouble(seat, meldId) {
+    if (this.phase !== 'diceEffect' || !this.effect || this.effect.type !== 'double') return this._fail('No double to assign.');
+    if (seat !== this.turn) return this._fail('Wait for your turn.');
+    const meld = this.players[seat].melds.find(m => m.id === meldId && m.faceUp);
+    if (!meld) return this._fail('Choose one of your face-up melds.');
+    meld.multiplier *= 2;
+    this._log(this.players[seat].name + ' doubles ' + meldLabel(meld) + ' (now \u00d7' + meld.multiplier + ').');
+    this.effect = null;
+    this.phase = 'meld';
+    return this._ok();
+  }
+  _raidOptions(seat) {
+    const out = [];
+    const target = this.effect && this.effect.target;
+    for (const p of this.players) {
+      if (p.seat === seat) continue;
+      if (target != null && p.seat !== target) continue;
+      for (const m of p.melds) {
+        if (!m.faceUp) continue;
+        for (const c of m.cards) out.push({ seat: p.seat, card: c, meld: m, player: p });
+      }
+    }
+    return out;
+  }
+  chooseRaidCard(seat, cardId) {
+    if (this.phase !== 'diceEffect' || !this.effect || this.effect.type !== 'raid') return this._fail('No raid right now.');
+    if (seat !== this.turn) return this._fail('Wait for your turn.');
+    let found = null;
+    for (const p of this.players) {
+      if (p.seat === seat) continue;
+      for (const m of p.melds) {
+        if (!m.faceUp) continue;
+        const c = m.cards.find(x => x.id === cardId);
+        if (c) found = { player: p, meld: m, card: c };
+      }
+    }
+    if (!found) return this._fail('That card is not in a face-up meld.');
+    if (this.effect.target == null) {
+      this.effect.target = found.player.seat;
+      this.effect.need = this.bountySeat === found.player.seat ? 2 : 1;
+    } else if (found.player.seat !== this.effect.target) {
+      return this._fail('Steal both cards from the same player.');
+    }
+    const idx = found.meld.cards.findIndex(c => c.id === cardId);
+    const card = found.meld.cards.splice(idx, 1)[0];
+    this.players[seat].hand.push(card);
+    this.effect.stolen.push(card.id);
+    this._arrive(seat, card, 'raid');
+    this._log(this.players[seat].name + ' raids ' + found.player.name + ' and takes ' + cardName(card) + '.');
+    this._dissolveIfBroken(found.player, found.meld);
+    if (this.effect.stolen.length >= this.effect.need || !this._raidOptions(seat).length) {
+      if (this.effect.stolen.length < this.effect.need) this._log('Nothing face-up is left to steal.');
+      this.effect = null;
+      this.phase = 'meld';
+    }
+    return this._ok();
+  }
+  skipRaid(seat) {
+    if (this.phase !== 'diceEffect' || !this.effect || this.effect.type !== 'raid') return this._fail('No raid right now.');
+    if (seat !== this.turn) return this._fail('Wait for your turn.');
+    if (this._raidOptions(seat).length) return this._fail('There is still a card to steal.');
+    this.effect = null;
+    this.phase = 'meld';
+    return this._ok();
+  }
+  layOpening(seat, cardIds) {
+    const err = this._require(seat, 'meld');
+    if (err) return this._fail(err);
+    const p = this.players[seat];
+    if (p.opened) return this._fail('You have already opened.');
+    if (this.dirtyLaidThisTurn) return this._fail('You already laid a dirty meld this turn.');
+    const cards = this._peek(p.hand, cardIds);
+    if (!cards) return this._fail('Select cards from your hand.');
+    const parts = partitionContract(cards, CONTRACTS[this.round].slots);
+    if (!parts) return this._fail('Those cards are not exactly this round\'s opening (' + CONTRACTS[this.round].label + ').');
+    const got = [];
+    for (const part of parts) for (const c of part.cards) got.push(c.id);
+    if (new Set(got).size !== got.length || got.length !== cardIds.length) return this._fail('Those cards are not exactly this round\'s opening.');
+    this._take(p.hand, got);
+    for (const part of parts) p.melds.push(this._makeMeld(seat, part));
+    p.opened = true;
+    this.meldedThisTurn = true;
+    this._log(p.name + ' opens with ' + CONTRACTS[this.round].label + '.');
+    if (!p.hand.length) return this._goOut(seat, 'play');
+    return this._ok();
+  }
+  laySet(seat, cardIds) { return this._layKind(seat, cardIds, 'set'); }
+  layRun(seat, cardIds) { return this._layKind(seat, cardIds, 'run'); }
+  _layKind(seat, cardIds, kind) {
+    const err = this._require(seat, 'meld');
+    if (err) return this._fail(err);
+    const p = this.players[seat];
+    if (!p.opened) return this._fail('Meet the round requirement before laying extra melds.');
+    if (this.dirtyLaidThisTurn) return this._fail('You already laid a dirty meld this turn.');
+    const cards = this._peek(p.hand, cardIds);
+    if (!cards) return this._fail('Select cards from your hand.');
+    const info = kind === 'set' ? validSet(cards, 3) : validRun(cards, 4);
+    if (!info) return this._fail(kind === 'set' ? 'That is not a set of 3 or more (at most one Wild).' : 'That is not a run of 4 or more in one suit (at most one Wild).');
+    this._take(p.hand, cardIds);
+    const meld = this._makeMeld(seat, info);
+    p.melds.push(meld);
+    this.meldedThisTurn = true;
+    this._log(p.name + ' lays ' + meldLabel(meld) + '.');
+    if (!p.hand.length) return this._goOut(seat, 'play');
+    return this._ok();
+  }
+  layOff(seat, cardIds, meldId) {
+    const err = this._require(seat, 'meld');
+    if (err) return this._fail(err);
+    const p = this.players[seat];
+    if (!p.opened) return this._fail('Meet the round requirement before laying off.');
+    if (this.dirtyLaidThisTurn) return this._fail('You already laid a dirty meld this turn.');
+    const found = this._findMeld(meldId);
+    if (!found || !found.meld.faceUp) return this._fail('Lay off only onto a face-up meld.');
+    const cards = this._peek(p.hand, cardIds);
+    if (!cards) return this._fail('Select cards from your hand.');
+    const trial = found.meld.cards.concat(cards);
+    const info = found.meld.kind === 'set' ? validSet(trial, 3) : validRun(trial, 4);
+    if (!info) return this._fail('Those cards do not fit on that meld.');
+    this._take(p.hand, cardIds);
+    for (const c of cards) found.meld.cards.push(c);
+    this._syncMeld(found.meld);
+    this.meldedThisTurn = true;
+    this._log(p.name + ' lays off ' + cards.map(cardName).join(' ') + ' on ' + found.player.name + "'s " + meldLabel(found.meld) + '.');
+    if (!p.hand.length) return this._goOut(seat, 'play');
+    return this._ok();
+  }
+  layDirty(seat, cardIds, rawDecl) {
+    const err = this._require(seat, 'meld');
+    if (err) return this._fail(err);
+    const p = this.players[seat];
+    if (this.meldedThisTurn) return this._fail('You already laid face-up cards this turn.');
+    if (this.dirtyLaidThisTurn) return this._fail('Only one dirty meld per turn.');
+    const cards = this._peek(p.hand, cardIds);
+    if (!cards) return this._fail('Select cards from your hand.');
+    if (cards.filter(c => c.wild).length > 1) return this._fail('A meld can hold only one Wild.');
+    const decl = normalizeDecl(rawDecl, cards.length);
+    if (!decl) return this._fail('Declare a set of at least 3, or a run of at least 4.');
+    this._take(p.hand, cardIds);
+    const meld = this._makeMeld(seat, {
+      kind: decl.kind,
+      cards: cards,
+      setRank: decl.kind === 'set' ? decl.rank : null,
+      runSuit: decl.suit || null,
+      runStart: decl.start || null,
+      runLength: decl.length || null
+    }, { faceUp: false, dirty: true, stood: false, declaration: decl });
+    p.melds.push(meld);
+    this.dirtyLaidThisTurn = true;
+    this.bluff = { meldId: meld.id, owner: seat, passed: new Set(), declaration: decl };
+    this.phase = 'bluff';
+    this._log(p.name + ' slaps down a DIRTY meld and declares ' + declText(decl) + '.');
+    return this._ok();
+  }
+  callBluff(seat) {
+    if (this.phase !== 'bluff' || !this.bluff) return this._fail('Nothing to call.');
+    if (seat === this.bluff.owner) return this._fail('You cannot call your own bluff.');
+    const found = this._findMeld(this.bluff.meldId);
+    if (!found) return this._fail('That meld is gone.');
+    const caller = this.players[seat];
+    const owner = found.player;
+    const truth = matchesDeclaration(found.meld.cards, found.meld.declaration);
+    if (truth) {
+      caller.score -= 10;
+      caller.bluffThisRound -= 10;
+      found.meld.faceUp = true;
+      found.meld.dirty = false;
+      found.meld.stood = false;
+      this._syncMeld(found.meld);
+      this._log(caller.name + ' calls the bluff and is wrong (\u221210). The meld was true and flips face-up.');
+    } else {
+      owner.score -= 10;
+      owner.bluffThisRound -= 10;
+      caller.score += 10;
+      caller.bluffThisRound += 10;
+      const names = found.meld.cards.map(cardName).join(', ');
+      this._log(caller.name + ' calls the bluff (+10). ' + owner.name + ' was lying (\u221210). The pile was ' + names + ', not ' + declText(found.meld.declaration) + '. It hits the discard.');
+      owner.melds = owner.melds.filter(m => m.id !== found.meld.id);
+      for (const c of found.meld.cards) this.discardPile.push(c);
+    }
+    this._updateBounty();
+    return this._afterBluff(owner.seat);
+  }
+  passBluff(seat) {
+    if (this.phase !== 'bluff' || !this.bluff) return this._fail('No bluff is waiting.');
+    if (seat === this.bluff.owner) return this._fail('The liar does not pass.');
+    if (this.bluff.passed.has(seat)) return this._fail('You already passed.');
+    this.bluff.passed.add(seat);
+    const opponents = [0, 1, 2, 3].filter(s => s !== this.bluff.owner);
+    if (!opponents.every(s => this.bluff.passed.has(s))) return this._ok();
+    const found = this._findMeld(this.bluff.meldId);
+    if (found) found.meld.stood = true;
+    this._log('Nobody calls. The dirty meld stands and will score double if it survives the round.');
+    return this._afterBluff(this.bluff.owner);
+  }
+  _afterBluff(ownerSeat) {
+    this.bluff = null;
+    const p = this.players[ownerSeat];
+    if (!p.hand.length) return this._goOut(ownerSeat, 'play');
+    this.phase = 'discard';
+    this.turn = ownerSeat;
+    return this._ok();
+  }
+  discard(seat, cardId) {
+    const err = this._require(seat, ['meld', 'discard']);
+    if (err) return this._fail(err);
+    const p = this.players[seat];
+    const idx = p.hand.findIndex(c => c.id === cardId);
+    if (idx < 0) return this._fail('Select one card from your hand.');
+    const c = p.hand.splice(idx, 1)[0];
+    this.discardPile.push(c);
+    this._log(p.name + ' discards ' + cardName(c) + '.');
+    if (!p.hand.length) return this._goOut(seat, 'discard');
+    return this._endTurn();
+  }
+  proposeTrade(seat, target, cardId) {
+    const err = this._require(seat, 'meld');
+    if (err) return this._fail(err);
+    target = +target;
+    if (this.round < 2 || this.bountySeat == null) return this._fail('Trading opens after Round 1, once someone wears the Crown.');
+    if (this.tradeUsed) return this._fail('You already offered a trade this turn.');
+    if (this.pendingTrade) return this._fail('A trade is already waiting.');
+    if (seat === this.bountySeat) return this._fail('The Crown cannot trade. The trailers are teaming up on you.');
+    if (target === this.bountySeat) return this._fail('You can only trade with another trailing player.');
+    if (!(target >= 0 && target <= 3) || target === seat) return this._fail('Pick another trailing player.');
+    const card = this.players[seat].hand.find(c => c.id === cardId);
+    if (!card) return this._fail('Select one of your cards to offer.');
+    this.pendingTrade = { from: seat, to: target, offerId: card.id };
+    this.phase = 'trade';
+    this._log(this.players[seat].name + ' offers ' + cardName(card) + ' to ' + this.players[target].name + '.');
+    return this._ok();
+  }
+  respondTrade(seat, cardId) {
+    if (this.phase !== 'trade' || !this.pendingTrade) return this._fail('No trade is waiting.');
+    if (seat !== this.pendingTrade.to) return this._fail('This trade is not for you.');
+    const tr = this.pendingTrade;
+    const from = this.players[tr.from];
+    const to = this.players[tr.to];
+    if (cardId == null) {
+      this.pendingTrade = null;
+      this.tradeUsed = true;
+      this.phase = 'meld';
+      this._log(to.name + ' declines the trade.');
+      return this._ok();
+    }
+    const offer = from.hand.find(c => c.id === tr.offerId);
+    const back = to.hand.find(c => c.id === cardId);
+    if (!offer || !back) return this._fail('Those cards are not available.');
+    from.hand = from.hand.filter(c => c.id !== offer.id);
+    to.hand = to.hand.filter(c => c.id !== back.id);
+    from.hand.push(back);
+    to.hand.push(offer);
+    this._arrive(tr.from, back, 'trade');
+    this._arrive(tr.to, offer, 'trade');
+    this.pendingTrade = null;
+    this.tradeUsed = true;
+    this.phase = 'meld';
+    this._log(from.name + ' trades ' + cardName(offer) + ' to ' + to.name + ' for ' + cardName(back) + '.');
+    return this._ok();
+  }
+  _endTurn() {
+    this.turn = (this.turn + 1) % 4;
+    this._beginTurn();
+    return this._ok();
+  }
+  _goOut(seat, how) {
+    if (this._ending) return this._ok();
+    this._ending = true;
+    const p = this.players[seat];
+    p.wentOut = true;
+    this.outSeat = seat;
+    this._log(p.name + ' goes out' + (how === 'discard' ? ' by discarding their last card' : '') + ' for +25.');
+    this.scoreRound();
+    this.phase = this.round >= 4 ? 'gameEnd' : 'roundEnd';
+    return this._ok();
+  }
+  scoreRound() {
+    this.bossRevealed = true;
+    const suit = this.bossSuit;
+    const result = [];
+    for (const p of this.players) {
+      let meldPts = 0;
+      const details = [];
+      for (const m of p.melds) {
+        let pts = 0;
+        let label = '';
+        if (!m.faceUp && m.dirty && m.stood) {
+          pts = declaredPoints(m.declaration, suit) * 2;
+          label = 'Unchallenged dirty ' + declText(m.declaration);
+        } else if (m.faceUp) {
+          pts = m.cards.reduce((s, c) => s + cardMeldPoints(c, suit), 0) * (m.multiplier || 1);
+          label = meldLabel(m) + (m.multiplier > 1 ? ' \u00d7' + m.multiplier : '');
+        }
+        meldPts += pts;
+        if (label) details.push({ label: label, points: pts });
+      }
+      const penalty = p.hand.reduce((s, c) => s + (c.wild ? 0 : c.rank), 0);
+      const go = p.wentOut ? 25 : 0;
+      const roundPts = meldPts - penalty + go;
+      p.score += roundPts;
+      if (p.wentOut) p.goOuts += 1;
+      result.push({
+        seat: p.seat, name: p.name, meldPts: meldPts, penalty: penalty, go: go,
+        bluff: p.bluffThisRound, roundPts: roundPts, total: p.score, details: details, wentOut: p.wentOut
+      });
+    }
+    this.roundResult = result;
+    const info = suitInfo(suit);
+    this.history.push({ round: this.round, bossSuit: suit, bossName: this.players[this.bossSeat].name, outSeat: this.outSeat, result: result });
+    this._log('The Boss reveals ' + (info ? info.sym + ' ' + info.name : 'no suit') + '. That suit scores double inside melds.');
+    for (const row of result) this._log(row.name + ': ' + (row.roundPts >= 0 ? '+' : '') + row.roundPts + ' this round (total ' + row.total + ').');
+    this._updateBounty();
+  }
+  advance(seat) {
+    if (this.phase !== 'roundEnd') return this._fail('The round is still going.');
+    if (seat !== 0) return this._fail('The host starts the next round.');
+    this.startRound();
+    return this._ok();
+  }
+  viewFor(seat) {
+    const reveal = !!this.bossRevealed || this.phase === 'roundEnd' || this.phase === 'gameEnd';
+    const offer = this.pendingTrade ? this.players[this.pendingTrade.from].hand.find(c => c.id === this.pendingTrade.offerId) : null;
+    return {
+      seq: this.seq,
+      round: this.round,
+      phase: this.phase,
+      turn: this.turn,
+      bossSeat: this.bossSeat,
+      bossSuit: (reveal || seat === this.bossSeat) ? this.bossSuit : null,
+      bossKnown: reveal || seat === this.bossSeat,
+      bossRevealed: reveal,
+      bountySeat: this.bountySeat,
+      you: seat,
+      yourTurn: seat === this.turn,
+      contract: this.round ? { label: CONTRACTS[this.round].label, slots: CONTRACTS[this.round].slots } : null,
+      deckCount: this.deck.length,
+      discardCount: this.discardPile.length,
+      discardTop: this.discardPile.length ? publicCard(this.discardPile[this.discardPile.length - 1]) : null,
+      dice: this.dice.slice(),
+      locks: this.locks.slice(),
+      rollsUsed: this.rollsUsed,
+      rollSerial: this.rollSerial,
+      effect: this.effect ? {
+        type: this.effect.type,
+        face: this.effect.face || null,
+        target: this.effect.target,
+        need: this.effect.need || 0,
+        stolen: (this.effect.stolen || []).slice()
+      } : null,
+      bluff: this.bluff ? {
+        meldId: this.bluff.meldId,
+        owner: this.bluff.owner,
+        declaration: this.bluff.declaration,
+        youPassed: this.bluff.passed.has(seat)
+      } : null,
+      pendingTrade: this.pendingTrade ? {
+        from: this.pendingTrade.from,
+        to: this.pendingTrade.to,
+        offer: offer ? publicCard(offer) : null
+      } : null,
+      tradeUsed: !!this.tradeUsed,
+      dealSerial: this.dealSerial || 0,
+      arrivals: (this.arrivals || []).filter(a => a.seat === seat && this.players[seat].hand.some(c => c.id === a.id)).map(a => ({ id: a.id, source: a.source })),
+      paused: !!this.paused,
+      pauseReason: this.pauseReason || '',
+      log: this.messages.slice(-18),
+      roundResult: this.roundResult || null,
+      history: this.history,
+      winners: this.phase === 'gameEnd' ? this._winners() : null,
+      reshuffles: this.reshuffles,
+      players: this.players.map(p => ({
+        seat: p.seat,
+        name: p.name,
+        score: p.score,
+        goOuts: p.goOuts,
+        opened: p.opened,
+        handCount: p.hand.length,
+        isBot: p.bot,
+        isYou: p.seat === seat,
+        isBoss: p.seat === this.bossSeat,
+        isBounty: p.seat === this.bountySeat,
+        wentOut: p.wentOut,
+        hand: (p.seat === seat || reveal) ? p.hand.map(publicCard) : null,
+        melds: p.melds.map(m => {
+          const show = m.faceUp || reveal || m.owner === seat;
+          return {
+            id: m.id,
+            owner: m.owner,
+            kind: m.kind,
+            faceUp: m.faceUp,
+            dirty: !!(m.dirty && !m.faceUp),
+            stood: !!m.stood,
+            multiplier: m.multiplier,
+            label: m.faceUp ? meldLabel(m) : (m.declaration ? declText(m.declaration) : 'Dirty meld'),
+            declaration: m.declaration,
+            cardCount: m.cards.length,
+            cards: show ? m.cards.map(publicCard) : null
+          };
+        })
+      }))
+    };
+  }
+}
+
+function conservationError(game) {
+  const ids = [];
+  const add = c => ids.push(c.id);
+  for (const c of game.deck) add(c);
+  for (const c of game.discardPile) add(c);
+  for (const p of game.players) {
+    for (const c of p.hand) add(c);
+    for (const m of p.melds) for (const c of m.cards) add(c);
+  }
+  if (ids.length !== DECK_SIZE) return 'card count ' + ids.length;
+  if (new Set(ids).size !== DECK_SIZE) return 'duplicate cards';
+  return null;
+}
+function desiredLocks(dice) {
+  const counts = [0, 0, 0, 0, 0, 0, 0];
+  for (const d of dice) if (d >= 1 && d <= 6) counts[d]++;
+  if (counts[6] >= 3) return dice.map(d => d !== 6 && counts[d] >= 2);
+  let bestF = 1, bestN = 0;
+  for (let f = 1; f <= 5; f++) if (counts[f] > bestN) { bestN = counts[f]; bestF = f; }
+  if (bestN >= 2) return dice.map(d => d === bestF);
+  return [false, false, false, false, false];
+}
+function wantReroll(dice) {
+  const a = analyzeDice(dice);
+  if (a.type === 'five') return false;
+  return true;
+}
+function cardsThatFit(meld, hand) {
+  const trial = meld.cards.slice();
+  const chosen = [];
+  const order = hand.filter(c => !c.wild).sort((a, b) => b.rank - a.rank).concat(hand.filter(c => c.wild));
+  for (const c of order) {
+    const next = trial.concat([c]);
+    const ok = meld.kind === 'set' ? validSet(next, 3) : validRun(next, 4);
+    if (ok) { trial.push(c); chosen.push(c); }
+  }
+  return chosen;
+}
+function bestLayoff(g, seat) {
+  const hand = g.players[seat].hand;
+  let best = null;
+  for (const p of g.players) for (const m of p.melds) {
+    if (!m.faceUp) continue;
+    const chosen = cardsThatFit(m, hand);
+    if (!chosen.length) continue;
+    const score = chosen.length * 100 + rawPoints(chosen);
+    if (!best || score > best.score) best = { score: score, ids: chosen.map(c => c.id), meldId: m.id };
+  }
+  return best ? { action: 'layOff', args: [best.ids, best.meldId] } : null;
+}
+function bestExtraMeld(hand) {
+  const all = setCandidates(hand, 3).concat(runCandidates(hand, 4));
+  if (!all.length) return null;
+  all.sort((a, b) => rawPoints(b.cards) - rawPoints(a.cards) || b.cards.length - a.cards.length);
+  const best = all[0];
+  const ids = best.cards.map(c => c.id);
+  return best.kind === 'set' ? { action: 'laySet', args: [ids] } : { action: 'layRun', args: [ids] };
+}
+function worstCard(g, seat) {
+  const hand = g.players[seat].hand;
+  if (!hand.length) return null;
+  const byRank = new Map();
+  for (const c of hand) if (!c.wild) {
+    if (!byRank.has(c.rank)) byRank.set(c.rank, []);
+    byRank.get(c.rank).push(c);
+  }
+  const protectedIds = new Set();
+  for (const list of byRank.values()) if (list.length >= 2) list.forEach(c => protectedIds.add(c.id));
+  for (const c of hand) {
+    if (c.wild) { protectedIds.add(c.id); continue; }
+    for (const o of hand) {
+      if (o !== c && !o.wild && o.suit === c.suit && Math.abs(o.rank - c.rank) === 1) protectedIds.add(c.id);
+    }
+  }
+  let pool = hand.filter(c => !protectedIds.has(c.id) && !c.wild);
+  if (!pool.length) pool = hand.filter(c => !c.wild);
+  if (!pool.length) pool = hand.slice();
+  pool.sort((a, b) => (b.wild ? 0 : b.rank) - (a.wild ? 0 : a.rank));
+  return pool[0];
+}
+function bestSuit(hand) {
+  const score = { S: 0, H: 0, D: 0, C: 0 };
+  for (const c of hand) if (!c.wild) score[c.suit] += c.rank;
+  let best = 'S', n = -1;
+  for (const k of Object.keys(score)) if (score[k] > n) { n = score[k]; best = k; }
+  return best;
+}
+function wantsDiscard(g, seat, top) {
+  if (!top) return false;
+  const p = g.players[seat];
+  const trial = p.hand.concat([top]);
+  if (!p.opened) {
+    const sug = suggestOpening(trial, CONTRACTS[g.round].slots);
+    return !!(sug && sug.some(part => part.cards.some(c => c.id === top.id)));
+  }
+  for (const op of g.players) for (const m of op.melds) {
+    if (!m.faceUp) continue;
+    const fit = m.kind === 'set' ? validSet(m.cards.concat([top]), 3) : validRun(m.cards.concat([top]), 4);
+    if (fit) return true;
+  }
+  const extra = bestExtraMeld(trial);
+  return !!(extra && extra.args[0].indexOf(top.id) >= 0);
+}
+function junkTriplet(hand) {
+  const counts = new Map();
+  for (const c of hand) if (!c.wild) counts.set(c.rank, (counts.get(c.rank) || 0) + 1);
+  const junk = hand.filter(c => !c.wild && counts.get(c.rank) === 1 && !hand.some(o => o !== c && !o.wild && o.suit === c.suit && Math.abs(o.rank - c.rank) === 1));
+  junk.sort((a, b) => a.rank - b.rank);
+  if (junk.length >= 3) return junk.slice(0, 3);
+  return null;
+}
+function pickRaid(g, seat) {
+  let opts = g._raidOptions(seat);
+  if (!opts.length) return null;
+  if (g.effect.target == null && g.bountySeat != null) {
+    const crowned = opts.filter(o => o.seat === g.bountySeat);
+    if (crowned.length) opts = crowned;
+  }
+  opts.sort((a, b) => (b.card.wild ? 0 : b.card.rank) - (a.card.wild ? 0 : a.card.rank));
+  return opts[0].card.id;
+}
+function decideBluff(g, seat) {
+  const decl = g.bluff.declaration;
+  const value = declaredPoints(decl, null);
+  const r = g.rng();
+  const threshold = value >= 30 ? 0.55 : value >= 20 ? 0.28 : 0.1;
+  if (r < threshold) return { action: 'callBluff', args: [] };
+  return { action: 'passBluff', args: [] };
+}
+function maybeTrade(g, seat) {
+  if (g.round < 2 || g.bountySeat == null || g.tradeUsed || g.pendingTrade) return null;
+  if (seat === g.bountySeat) return null;
+  if (g.rng() > 0.18) return null;
+  const trailers = [0, 1, 2, 3].filter(s => s !== seat && s !== g.bountySeat);
+  if (!trailers.length) return null;
+  const target = trailers[Math.floor(g.rng() * trailers.length)];
+  const card = worstCard(g, seat);
+  if (!card) return null;
+  return { action: 'proposeTrade', args: [target, card.id] };
+}
+function decideBot(g, seat) {
+  const p = g.players[seat];
+  if (g.phase === 'bossPick') return { action: 'chooseBossSuit', args: [bestSuit(p.hand)] };
+  if (g.phase === 'draw') {
+    const top = g.discardPile[g.discardPile.length - 1];
+    const canDeck = g.deck.length > 0 || g.discardPile.length > 1;
+    const canDis = g.discardPile.length > 0;
+    if (canDis && top && wantsDiscard(g, seat, top)) return { action: 'drawDiscard', args: [] };
+    if (canDeck) return { action: 'drawDeck', args: [] };
+    if (canDis) return { action: 'drawDiscard', args: [] };
+  }
+  if (g.phase === 'dice') {
+    if (g.rollsUsed === 0) return { action: 'rollDice', args: [] };
+    if (g.rollsUsed >= 3) return { action: 'acceptDice', args: [] };
+    const locks = desiredLocks(g.dice);
+    for (let i = 0; i < 5; i++) if (!!g.locks[i] !== !!locks[i]) return { action: 'toggleLock', args: [i] };
+    if (g.rollsUsed < 3 && locks.some(l => !l) && wantReroll(g.dice)) return { action: 'rollDice', args: [] };
+    return { action: 'acceptDice', args: [] };
+  }
+  if (g.phase === 'diceEffect' && g.effect) {
+    if (g.effect.type === 'double') {
+      const melds = p.melds.filter(m => m.faceUp);
+      melds.sort((a, b) => rawPoints(b.cards) * b.multiplier - rawPoints(a.cards) * a.multiplier);
+      if (melds[0]) return { action: 'chooseDouble', args: [melds[0].id] };
+    }
+    if (g.effect.type === 'raid') {
+      const id = pickRaid(g, seat);
+      if (!id) return { action: 'skipRaid', args: [] };
+      return { action: 'chooseRaidCard', args: [id] };
+    }
+  }
+  if (g.phase === 'trade') {
+    const card = worstCard(g, seat);
+    if (!card) return { action: 'respondTrade', args: [null] };
+    return { action: 'respondTrade', args: [card.id] };
+  }
+  if (g.phase === 'meld') {
+    if (!p.opened) {
+      const sug = suggestOpening(p.hand, CONTRACTS[g.round].slots);
+      if (sug) return { action: 'layOpening', args: [sug.flatMap(part => part.cards.map(c => c.id))] };
+      if (p.hand.length >= 10 && g.rng() < 0.12) {
+        const junk = junkTriplet(p.hand);
+        if (junk) {
+          const honest = validSet(junk, 3);
+          const decl = honest ? { kind: 'set', rank: honest.setRank, count: 3 } : { kind: 'set', rank: 12, count: 3 };
+          return { action: 'layDirty', args: [junk.map(c => c.id), decl] };
+        }
+      }
+    } else {
+      if (!g.meldedThisTurn && !g.dirtyLaidThisTurn && g.rng() < 0.1) {
+        const sets = setCandidates(p.hand, 3).filter(s => s.cards.length >= 3 && s.cards.filter(c => c.wild).length <= 1);
+        if (sets.length) {
+          sets.sort((a, b) => rawPoints(b.cards) - rawPoints(a.cards));
+          const s = sets[0];
+          return { action: 'layDirty', args: [s.cards.map(c => c.id), { kind: 'set', rank: s.setRank, count: s.cards.length }] };
+        }
+      }
+      const lay = bestLayoff(g, seat);
+      if (lay) return lay;
+      const extra = bestExtraMeld(p.hand);
+      if (extra) return extra;
+    }
+    const trade = maybeTrade(g, seat);
+    if (trade) return trade;
+    const dump = worstCard(g, seat);
+    if (dump) return { action: 'discard', args: [dump.id] };
+  }
+  if (g.phase === 'discard') {
+    const dump = worstCard(g, seat);
+    if (dump) return { action: 'discard', args: [dump.id] };
+  }
+  return null;
+}
+
+function takeWhere(game, pred, n) {
+  const got = [];
+  for (let i = game.deck.length - 1; i >= 0 && got.length < n; i--) {
+    if (pred(game.deck[i])) got.push(game.deck.splice(i, 1)[0]);
+  }
+  return got;
+}
+function selfTest() {
+  const errors = [];
+  function check(cond, msg) { if (!cond) errors.push(msg); }
+  function fresh(seed) {
+    const g = new Game({ names: ['Ada', 'Bea', 'Cal', 'Dee'], bots: [true, true, true, true], rng: mulberry32(seed || 1) });
+    g.start();
+    const dealt = g.dealRound(0);
+    if (!dealt.ok) throw new Error(dealt.error || 'deal');
+    return g;
+  }
+  try {
+    check(DECK_SIZE === 270, 'deck size constant');
+    const bare = new Game({ names: ['Ada', 'Bea', 'Cal', 'Dee'], bots: [true, true, true, true], rng: mulberry32(99) });
+    bare.start();
+    check(bare.phase === 'deal', 'starts undealt');
+    check(bare.players.every(p => p.hand.length === 0) && bare.discardPile.length === 0, 'empty hands');
+    check(bare.deck.length === 270, 'full deck before deal');
+    check(bare.dealRound(1).ok === false, 'guest cannot deal');
+    check(bare.dealRound(0).ok && bare.phase === 'bossPick', 'host deals');
+    check(bare.players.every(p => p.hand.length === 11), 'eleven each');
+    const two = seatsWithBots(['Ada', 'Bea']);
+    check(two.names.length === 4 && two.bots.join(',') === 'false,false,true,true', 'two humans get two bots');
+    check(two.names[2] !== two.names[3], 'bot names differ');
+    const bumped = seatsWithBots(['Aunt Mae', 'Uncle Sal']);
+    check(bumped.bots[2] && bumped.bots[3] && bumped.names.indexOf('Aunt Mae') === 0 && bumped.names.indexOf('Uncle Sal') === 1, 'bot names skip seated humans');
+    check(seatsWithBots(['A', 'B', 'C']).bots.join(',') === 'false,false,false,true', 'three humans one bot');
+    check(seatsWithBots(['A', 'B', 'C', 'D']).bots.every(b => b === false), 'four humans stay human');
+    const g0 = fresh(1);
+    check(g0.deck.length + 44 + 1 === 270, 'deal leaves stock');
+    const all = g0.deck.concat(g0.discardPile, ...g0.players.map(p => p.hand));
+    check(all.length === 270, 'deal conservation ' + all.length);
+    const tally = {};
+    let wilds = 0;
+    for (const c of all) {
+      if (c.wild) wilds++;
+      else tally[c.suit + c.rank] = (tally[c.suit + c.rank] || 0) + 1;
+    }
+    check(wilds === 10, 'wilds ' + wilds);
+    check(Object.keys(tally).length === 52 && Object.values(tally).every(n => n === 5), '5 copies each');
+    check(!conservationError(g0), conservationError(g0));
+    check(g0.chooseBossSuit(1, 'H').ok === false, 'only boss picks');
+    const hid = g0.chooseBossSuit(0, 'H');
+    check(hid.ok, 'boss pick');
+    check(g0.viewFor(1).bossSuit == null, 'suit hidden from others');
+    check(g0.viewFor(0).bossSuit === 'H', 'suit visible to boss');
+    check(JSON.stringify(g0.viewFor(1)).indexOf('"bossSuit":"H"') < 0, 'suit not leaked in json');
+    check(g0.drawDeck(1).ok === false, 'out of turn draw');
+    const before = g0.players[0].hand.length;
+    check(g0.drawDeck(0).ok, 'draw 2');
+    check(g0.players[0].hand.length === before + 2, 'drew two');
+    check(g0.drawnIds.length === 2 && g0.arrivals.filter(a => a.source === 'deck').length === 2, 'deck arrivals');
+    check(g0.phase === 'dice', 'to dice');
+    g0.rng = () => 0.99;
+    check(g0.rollDice(0).ok, 'roll bust');
+    check(analyzeDice(g0.dice).type === 'bust', 'is bust');
+    check(g0.acceptDice(0).ok, 'accept bust');
+    check(g0.phase === 'discard', 'bust skips meld');
+    check(g0.players[0].hand.length === before, 'bust returned draws');
+    check(g0.laySet(0, g0.players[0].hand.slice(0, 3).map(c => c.id)).ok === false, 'no meld on bust');
+    const dump = g0.players[0].hand[0];
+    check(g0.discard(0, dump.id).ok, 'discard after bust');
+    check(!conservationError(g0), 'bust ' + conservationError(g0));
+
+    check(analyzeDice([6, 6, 6, 2, 2]).type === 'bust', 'sixes beat a pair');
+    check(analyzeDice([6, 6, 5, 5, 5]).type === 'three', 'three non-six');
+    check(analyzeDice([6, 6, 6, 6, 6]).type === 'bust', 'five sixes bust');
+    check(analyzeDice([4, 4, 4, 4, 4]).type === 'five', 'five kind');
+    check(analyzeDice([2, 2, 2, 2, 3]).type === 'four', 'four kind');
+    check(analyzeDice([1, 2, 3, 4, 5]).type === 'none', 'nothing');
+    const handA = [];
+    let tid = 0;
+    const C = (rank, suit) => ({ id: 't' + (tid++), rank: rank, suit: suit, wild: false });
+    const W = () => ({ id: 't' + (tid++), rank: 0, suit: null, wild: true });
+    check(!!suggestOpening([C(5,'S'), C(5,'H'), C(5,'D'), C(9,'S'), C(9,'H'), C(9,'C'), C(1,'S')], CONTRACTS[1].slots), 'suggest r1');
+    check(!suggestOpening([C(5,'S'), C(5,'H'), C(5,'D')], CONTRACTS[1].slots), 'no partial');
+    check(!!suggestOpening([C(3,'H'), C(4,'H'), C(5,'H'), C(6,'H'), C(8,'S'), C(8,'D'), C(8,'C')], CONTRACTS[2].slots), 'suggest r2');
+    check(!!suggestOpening([C(3,'H'), C(4,'H'), W(), C(6,'H'), C(2,'S'), C(2,'D'), C(2,'C')], CONTRACTS[2].slots), 'wild run suggest');
+    check(!validRun([C(12,'S'), C(1,'S'), C(2,'S'), C(3,'S')], 4), 'no wrap');
+    check(!validRun([C(12,'D'), C(13,'D'), C(1,'D'), C(2,'D')], 4), 'no king wrap');
+    check(!!validRun([C(1,'S'), C(2,'S'), C(3,'S'), C(4,'S')], 4), 'low run');
+    check(!!validRun([C(10,'S'), C(11,'S'), C(12,'S'), C(13,'S')], 4), 'ten to king');
+    check(!!validSet([C(13,'S'), C(13,'H'), C(13,'D')], 3), 'king set');
+    check(cardMeldPoints({ wild: false, rank: 13, suit: 'H' }, 'H') === 26, 'king scores 13 doubled');
+    check(cardMeldPoints({ wild: false, rank: 1, suit: 'S' }, 'H') === 1, 'ace scores 1');
+    check(rankLabel(1) === 'A' && rankLabel(11) === 'J' && rankLabel(12) === 'Q' && rankLabel(13) === 'K', 'face labels');
+    check(!validSet([W(), W(), C(5,'S')], 3), 'two wilds');
+
+    const g1 = fresh(2);
+    g1.chooseBossSuit(0, 'S');
+    g1.players[0].hand.push(...g1.deck.splice(0));
+    const openCards = []
+      .concat(takeFromHand(g1.players[0].hand, c => c.rank === 4 && !c.wild, 3))
+      .concat(takeFromHand(g1.players[0].hand, c => c.rank === 8 && !c.wild, 3));
+    g1.deck.push(...g1.players[0].hand.splice(0));
+    g1.players[0].hand = openCards.concat(takeWhere(g1, c => c.rank === 4 && !c.wild, 1));
+    g1.phase = 'meld'; g1.turn = 0;
+    const bad = g1.layOpening(0, openCards.slice(0, 3).map(c => c.id));
+    check(!bad.ok && !g1.players[0].opened, 'reject partial open');
+    const extra = g1.players[0].hand.find(c => !openCards.includes(c));
+    const good = g1.layOpening(0, openCards.map(c => c.id));
+    check(good.ok && g1.players[0].opened, 'open ok ' + (good.error || ''));
+    check(g1.phase === 'meld', 'stay in meld after open');
+    check(g1.layOff(0, [extra.id], g1.players[0].melds[0].id).ok, 'layoff own set');
+    const wildsInDeck = takeWhere(g1, c => c.wild, 2);
+    g1.players[0].hand.push(wildsInDeck[0]);
+    const meldWithWild = g1.players[0].melds[0];
+    if (!meldWithWild.cards.some(c => c.wild)) {
+      const natural = meldWithWild.cards.pop();
+      g1.deck.push(natural);
+      meldWithWild.cards.push(wildsInDeck[1] || wildsInDeck[0]);
+      g1._syncMeld(meldWithWild);
+    }
+    const otherWild = g1.players[0].hand.find(c => c.wild);
+    if (otherWild && meldWithWild.cards.some(c => c.wild)) {
+      const denied = g1.layOff(0, [otherWild.id], meldWithWild.id);
+      check(!denied.ok, 'second wild blocked');
+    }
+    check(!conservationError(g1), 'open ' + conservationError(g1));
+
+    const g2 = fresh(3);
+    g2.chooseBossSuit(0, 'D');
+    g2.phase = 'meld'; g2.turn = 0;
+    const lieCards = takeWhere(g2, c => c.rank === 1 && !c.wild, 3);
+    g2.players[0].hand.push(...lieCards);
+    const laid = g2.layDirty(0, lieCards.map(c => c.id), { kind: 'set', rank: 12, count: 3 });
+    check(laid.ok && g2.phase === 'bluff', 'dirty laid');
+    const vOther = g2.viewFor(1);
+    const dirtyView = vOther.players[0].melds[0];
+    check(dirtyView && dirtyView.cards == null, 'dirty hidden');
+    check(dirtyView.declaration && dirtyView.declaration.rank === 12, 'declaration public');
+    const own = g2.viewFor(0).players[0].melds[0];
+    check(own.cards && own.cards.length === 3, 'owner sees dirty');
+    const called = g2.callBluff(1);
+    check(called.ok, 'call lie');
+    check(g2.players[0].score === -10 && g2.players[1].score === 10, 'lie chips');
+    check(g2.players[0].melds.length === 0, 'lie discarded');
+    check(g2.phase === 'discard', 'to discard after bluff');
+    check(!conservationError(g2), 'lie ' + conservationError(g2));
+
+    const g3 = fresh(4);
+    g3.chooseBossSuit(0, 'H');
+    g3.phase = 'meld'; g3.turn = 0;
+    const trueCards = takeWhere(g3, c => c.rank === 9 && !c.wild, 3);
+    g3.players[0].hand.push(...trueCards);
+    g3.layDirty(0, trueCards.map(c => c.id), { kind: 'set', rank: 9, count: 3 });
+    g3.callBluff(2);
+    check(g3.players[2].score === -10, 'bad call pays');
+    check(g3.players[0].melds[0] && g3.players[0].melds[0].faceUp, 'truth flips up');
+    check(!conservationError(g3), 'truth ' + conservationError(g3));
+
+    const g4 = fresh(5);
+    g4.bossSuit = 'H';
+    g4.bossRevealed = false;
+    for (const p of g4.players) { g4.deck.push(...p.hand.splice(0)); p.melds = []; }
+    const runCards = [9, 10, 11, 12].map(r => takeWhere(g4, c => c.suit === 'H' && c.rank === r && !c.wild, 1)[0]);
+    g4.players[0].melds.push(g4._makeMeld(0, validRun(runCards, 4)));
+    g4.players[0].opened = true;
+    const junk = takeWhere(g4, c => c.rank === 1 && c.suit === 'C', 3);
+    g4.players[1].melds.push(g4._makeMeld(1, {
+      kind: 'set', cards: junk, setRank: 12
+    }, { faceUp: false, dirty: true, stood: true, declaration: { kind: 'set', rank: 12, count: 3 } }));
+    for (const p of g4.players) g4.deck.push(...p.hand.splice(0));
+    g4.scoreRound();
+    const heart = g4.roundResult[0].meldPts;
+    check(heart === (9 + 10 + 11 + 12) * 2, 'boss suit doubles run ' + heart);
+    check(g4.roundResult[1].meldPts === 36 * 2, 'unchallenged dirty scores declared double ' + g4.roundResult[1].meldPts);
+    check(g4.viewFor(2).bossSuit === 'H', 'revealed to all');
+
+    const g5 = fresh(6);
+    g5.chooseBossSuit(0, 'C');
+    const top = g5.discardPile[g5.discardPile.length - 1];
+    const pile = g5.deck.splice(0);
+    g5.discardPile = pile.concat([top]);
+    const discN = g5.discardPile.length;
+    g5.phase = 'draw'; g5.turn = 0;
+    const drew = g5.drawDeck(0);
+    check(drew.ok, 'reshuffle draw');
+    check(g5.discardPile.length === 1 && g5.discardPile[0].id === top.id, 'top stayed');
+    check(g5.players[0].hand.length === 13, 'got two after reshuffle');
+    check(g5.reshuffles === 1, 'one reshuffle');
+    check(!conservationError(g5), 'reshuffle ' + conservationError(g5));
+
+    const g6 = fresh(7);
+    g6.chooseBossSuit(0, 'S');
+    g6.phase = 'meld'; g6.turn = 0;
+    const offer = g6.players[0].hand[0];
+    const back = g6.players[1].hand[0];
+    check(!g6.proposeTrade(0, 1, offer.id).ok, 'no trade in round 1');
+    g6.round = 2;
+    g6.players[1].score = 5;
+    g6._updateBounty();
+    check(g6.bountySeat === 1, 'crown on leader');
+    check(!g6.proposeTrade(0, 1, offer.id).ok, 'cannot trade with crown');
+    check(!g6.proposeTrade(1, 0, g6.players[1].hand[0].id).ok || g6.turn === 0, 'crown not the actor');
+    const traded = g6.proposeTrade(0, 2, offer.id);
+    check(traded.ok && g6.phase === 'trade', 'trade proposed ' + (traded.error || ''));
+    const answer = g6.respondTrade(2, g6.players[2].hand[0].id);
+    check(answer.ok, 'trade accepted');
+    check(g6.players[0].hand.some(c => c.id === g6.players[2] && false) || g6.phase === 'meld', 'back to meld');
+    check(g6.players[0].hand.indexOf(offer) < 0, 'offer left hand');
+    check(!conservationError(g6), 'trade ' + conservationError(g6));
+    check(g6.arrivals.some(a => a.seat === 0 && a.source === 'trade') && g6.arrivals.some(a => a.seat === 2 && a.source === 'trade'), 'trade arrivals');
+    void back;
+
+    const g7 = fresh(8);
+    g7.chooseBossSuit(0, 'S');
+    const set4 = takeWhere(g7, c => !c.wild && c.rank === 6, 3);
+    g7.players[1].melds.push(g7._makeMeld(1, validSet(set4, 3)));
+    g7.phase = 'dice'; g7.turn = 0; g7.rollsUsed = 1; g7.dice = [2, 2, 2, 2, 5];
+    check(g7.acceptDice(0).ok && g7.phase === 'diceEffect', 'raid starts');
+    const stolen = set4[0].id;
+    check(g7.chooseRaidCard(0, stolen).ok, 'steal one');
+    check(g7.phase === 'meld', 'raid of one ends');
+    check(g7.players[1].melds.length === 0, 'set of 3 dissolved');
+    check(g7.players[0].hand.some(c => c.id === stolen), 'stolen in hand');
+    check(g7.arrivals.some(a => a.id === stolen && a.source === 'raid'), 'raid arrival');
+    check(!conservationError(g7), 'raid ' + conservationError(g7));
+
+    const g8 = fresh(9);
+    g8.round = 2;
+    g8.players[1].score = 30;
+    g8._updateBounty();
+    const big = takeWhere(g8, c => !c.wild && c.rank === 11, 5);
+    g8.players[1].melds.push(g8._makeMeld(1, validSet(big, 3)));
+    g8.phase = 'dice'; g8.turn = 0; g8.rollsUsed = 1; g8.dice = [3, 3, 3, 3, 1];
+    g8.acceptDice(0);
+    check(g8.effect && g8.effect.type === 'raid', 'bounty raid armed');
+    g8.chooseRaidCard(0, big[0].id);
+    check(g8.phase === 'diceEffect', 'needs a second card');
+    g8.chooseRaidCard(0, big[1].id);
+    check(g8.phase === 'meld', 'two steals done');
+    check(g8.players[1].melds.length === 1 && g8.players[1].melds[0].cards.length === 3, 'set survives at 3');
+    check(!conservationError(g8), 'bounty raid ' + conservationError(g8));
+
+    const g9 = fresh(10);
+    g9.chooseBossSuit(0, 'S');
+    const deckBefore = g9.deck.length;
+    g9.phase = 'dice'; g9.turn = 0; g9.rollsUsed = 1; g9.dice = [5, 5, 5, 5, 5];
+    g9.acceptDice(0);
+    check(g9.phase === 'meld', 'five goes to meld');
+    check(g9.players[0].hand.length === 11 + 3, 'bonus 3');
+    check(g9.deck.length === deckBefore - 3, 'deck dropped 3');
+    check(g9.arrivals.filter(a => a.source === 'bonus').length === 3, 'bonus arrivals');
+    check(g9.drawnIds.length === 0, 'bonus is not a bust draw');
+    check(!conservationError(g9), 'bonus ' + conservationError(g9));
+
+    const g10 = fresh(11);
+    g10.players[1].hand.push(...g10.deck.splice(0), ...g10.discardPile.splice(0));
+    g10._beginTurn();
+    check(g10.phase === 'dice', 'empty stock skips draw');
+    check(!conservationError(g10), 'empty ' + conservationError(g10));
+
+    const g11 = fresh(12);
+    g11.round = 4;
+    g11.bossSuit = 'C';
+    g11.phase = 'discard';
+    g11.turn = 0;
+    while (g11.players[0].hand.length > 1) g11.discardPile.push(g11.players[0].hand.pop());
+    const last = g11.players[0].hand[0];
+    const ended = g11.discard(0, last.id);
+    check(ended.ok && g11.phase === 'gameEnd', 'round 4 ends the ledger');
+    check(g11.players[0].wentOut && g11.players[0].goOuts === 1, 'go out counted');
+    check(g11.winners || g11._winners().some(w => w.seat === 0), 'winner listed');
+    g11.players.forEach(p => { p.score = 10; p.goOuts = 0; });
+    g11.players[2].goOuts = 2;
+    check(g11._winners()[0].seat === 2, 'tie break go-outs');
+    g11.players[0].score = 80;
+    g11.players[0].goOuts = 0;
+    check(g11._winners()[0].seat === 0, 'score beats go-outs');
+
+    const gs = fresh(4);
+    gs.chooseBossSuit(0, 'D');
+    const sortIds = gs.players[0].hand.map(c => c.id).slice().sort();
+    gs.players[0].hand.reverse();
+    check(gs.sortHand(0).ok, 'sort');
+    const sorted = gs.players[0].hand;
+    check(sorted.map(c => c.id).slice().sort().join() === sortIds.join(), 'sort keeps the cards');
+    let rankOrder = true;
+    for (let i = 1; i < sorted.length; i++) {
+      const aw = sorted[i - 1].wild ? 1 : 0;
+      const bw = sorted[i].wild ? 1 : 0;
+      if (aw > bw) rankOrder = false;
+      if (aw === bw && !sorted[i].wild && sorted[i - 1].rank > sorted[i].rank) rankOrder = false;
+    }
+    check(rankOrder, 'sort groups ranks with aces low and kings high');
+    const again = sorted.map(c => c.id).join();
+    check(gs.sortHand(0).ok && gs.players[0].hand.map(c => c.id).join() === again, 'sort is stable');
+    const keep = gs.players[0].hand[0].id;
+    check(gs.discard(0, keep).ok === false, 'cannot discard during boss pick');
+    gs.phase = 'discard';
+    check(gs.discard(0, keep).ok, 'discard sorted card by id');
+    check(!gs.players[0].hand.some(c => c.id === keep), 'discarded card left the hand');
+
+    const seeds = [1, 2, 7, 21, 42];
+    const reports = [];
+    for (const seed of seeds) {
+      const g = new Game({
+        names: ['Ada', 'Bea', 'Cal', 'Dee'],
+        bots: [true, true, true, true],
+        rng: mulberry32(seed)
+      });
+      g.start();
+      let steps = 0;
+      let failed = null;
+      while (g.phase !== 'gameEnd' && steps < 20000) {
+        steps++;
+        let seat = null;
+        let decision = null;
+        if (g.phase === 'roundEnd') {
+          seat = 0;
+          decision = { action: 'advance', args: [] };
+        } else if (g.phase === 'bluff') {
+          seat = [0, 1, 2, 3].find(s => s !== g.bluff.owner && !g.bluff.passed.has(s));
+          decision = seat == null ? null : decideBluff(g, seat);
+        } else if (g.phase === 'trade') {
+          seat = g.pendingTrade.to;
+          decision = decideBot(g, seat);
+        } else if (g.phase === 'deal') {
+          seat = 0;
+          decision = { action: 'dealRound', args: [] };
+        } else if (g.phase === 'bossPick') {
+          seat = g.bossSeat;
+          decision = decideBot(g, seat);
+        } else {
+          seat = g.turn;
+          decision = decideBot(g, seat);
+        }
+        if (!decision) { failed = 'no decision in ' + g.phase + ' round ' + g.round; break; }
+        const res = g[decision.action](seat, ...(decision.args || []));
+        if (!res || !res.ok) {
+          failed = (res && res.error) + ' on ' + decision.action + ' phase ' + g.phase + ' round ' + g.round;
+          break;
+        }
+        const cons = conservationError(g);
+        if (cons) { failed = cons + ' after ' + decision.action; break; }
+      }
+      if (g.phase !== 'gameEnd') failed = failed || ('stopped in ' + g.phase + ' round ' + g.round);
+      reports.push({
+        seed: seed,
+        steps: steps,
+        phase: g.phase,
+        round: g.round,
+        scores: g.players.map(p => p.score),
+        goOuts: g.players.map(p => p.goOuts),
+        error: failed,
+        tail: g.messages.slice(-6)
+      });
+      if (failed) errors.push('sim seed ' + seed + ': ' + failed);
+    }
+    return { ok: errors.length === 0, errors: errors, reports: reports, deck: DECK_SIZE };
+  } catch (e) {
+    errors.push(String(e && e.stack || e));
+    return { ok: false, errors: errors, deck: DECK_SIZE };
+  }
+}
+function takeFromHand(hand, pred, n) {
+  const got = [];
+  for (let i = hand.length - 1; i >= 0 && got.length < n; i--) {
+    if (pred(hand[i])) got.push(hand.splice(i, 1)[0]);
+  }
+  return got;
+}
+
+const FL_API = {
+  selfTest: selfTest,
+  Game: Game,
+  suggestOpening: suggestOpening,
+  CONTRACTS: CONTRACTS,
+  COPIES: COPIES,
+  WILDS: WILDS,
+  DECK_SIZE: DECK_SIZE,
+  analyzeDice: analyzeDice,
+  validSet: validSet,
+  validRun: validRun
+};
+if (typeof globalThis !== 'undefined') globalThis.FamilyLedger = FL_API;
+if (typeof window !== 'undefined') window.FamilyLedger = FL_API;
+if (typeof process !== 'undefined' && process.env && process.env.FL_TEST === '1') {
+  const result = selfTest();
+  console.log(JSON.stringify(result, null, 2));
+  process.exit(result.ok ? 0 : 1);
+}
+
+function el(tag, attrs) {
+  const node = document.createElement(tag);
+  if (!attrs) return node;
+  Object.keys(attrs).forEach(k => {
+    const v = attrs[k];
+    if (v == null) return;
+    if (k === 'class') node.className = v;
+    else if (k === 'text') node.textContent = v;
+    else if (k === 'type') node.type = v;
+    else node.setAttribute(k, v);
+  });
+  return node;
+}
+function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+  }
+  return Promise.resolve(fallbackCopy(text));
+}
+function fallbackCopy(text) {
+  const area = document.createElement('textarea');
+  area.value = text;
+  document.body.appendChild(area);
+  area.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  area.remove();
+  return ok;
+}
+function makeRoomId() {
+  const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let s = 'fl-';
+  for (let i = 0; i < 6; i++) s += alphabet[Math.floor(Math.random() * alphabet.length)];
+  return s;
+}
+function parseRoom(input) {
+  const s = String(input || '').trim();
+  const fromUrl = s.match(/room=([A-Za-z0-9_-]+)/i);
+  if (fromUrl) return fromUrl[1].toLowerCase();
+  const fromCode = s.match(/\b(fl-[a-z0-9]+)\b/i);
+  if (fromCode) return fromCode[1].toLowerCase();
+  if (/^fl-[a-z0-9]+$/i.test(s)) return s.toLowerCase();
+  return null;
+}
+function inviteLink(id) {
+  const url = new URL(location.href);
+  url.searchParams.set('room', id);
+  url.hash = '';
+  return url.href;
+}
+function peerOpts() {
+  return {
+    debug: 0,
+    config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] }
+  };
+}
+function faceGlyph(n) { return (n >= 1 && n <= 6) ? String(n) : '\u00b7'; }
+
+const FACE_PIPS = {
+  2: [[0.5, 0.22, 0], [0.5, 0.78, 1]],
+  3: [[0.5, 0.2, 0], [0.5, 0.5, 0], [0.5, 0.8, 1]],
+  4: [[0.3, 0.24, 0], [0.7, 0.24, 0], [0.3, 0.76, 1], [0.7, 0.76, 1]],
+  5: [[0.3, 0.24, 0], [0.7, 0.24, 0], [0.5, 0.5, 0], [0.3, 0.76, 1], [0.7, 0.76, 1]],
+  6: [[0.3, 0.22, 0], [0.7, 0.22, 0], [0.3, 0.5, 0], [0.7, 0.5, 0], [0.3, 0.78, 1], [0.7, 0.78, 1]],
+  7: [[0.3, 0.2, 0], [0.7, 0.2, 0], [0.5, 0.35, 0], [0.3, 0.5, 0], [0.7, 0.5, 0], [0.3, 0.8, 1], [0.7, 0.8, 1]],
+  8: [[0.3, 0.18, 0], [0.7, 0.18, 0], [0.3, 0.38, 0], [0.7, 0.38, 0], [0.3, 0.62, 1], [0.7, 0.62, 1], [0.3, 0.82, 1], [0.7, 0.82, 1]],
+  9: [[0.3, 0.16, 0], [0.7, 0.16, 0], [0.3, 0.36, 0], [0.7, 0.36, 0], [0.5, 0.5, 0], [0.3, 0.64, 1], [0.7, 0.64, 1], [0.3, 0.84, 1], [0.7, 0.84, 1]],
+  10: [[0.3, 0.15, 0], [0.7, 0.15, 0], [0.5, 0.28, 0], [0.3, 0.4, 0], [0.7, 0.4, 0], [0.3, 0.6, 1], [0.7, 0.6, 1], [0.5, 0.72, 1], [0.3, 0.85, 1], [0.7, 0.85, 1]]
+};
+function paintIndex(g, label, sym, red, w, h) {
+  g.fillStyle = red ? '#c4162a' : '#17171c';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const size = label.length > 1 ? 40 : 52;
+  g.font = 'bold ' + size + 'px Georgia';
+  g.fillText(label, 48, 46);
+  g.font = 'bold 32px Georgia';
+  g.fillText(sym, 48, 86);
+  g.save();
+  g.translate(w - 48, h - 46);
+  g.rotate(Math.PI);
+  g.font = 'bold ' + size + 'px Georgia';
+  g.fillText(label, 0, 0);
+  g.font = 'bold 32px Georgia';
+  g.fillText(sym, 0, 38);
+  g.restore();
+}
+function paintPip(g, x, y, sym, red, size, flip) {
+  g.save();
+  g.translate(x, y);
+  if (flip) g.rotate(Math.PI);
+  g.fillStyle = red ? '#d0122d' : '#16141c';
+  g.font = 'bold ' + size + 'px Georgia';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(sym, 0, 2);
+  g.restore();
+}
+function paintFigure(g, cx, cy, kind, red, sym) {
+  const ink = red ? '#8e1224' : '#1b2430';
+  g.fillStyle = ink;
+  g.beginPath();
+  g.moveTo(cx - 34, cy + 46);
+  g.lineTo(cx + 34, cy + 46);
+  g.lineTo(cx + 20, cy + 6);
+  g.lineTo(cx - 20, cy + 6);
+  g.closePath();
+  g.fill();
+  g.fillStyle = '#f2c9a0';
+  g.beginPath();
+  g.arc(cx, cy - 6, 15, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#e6c56a';
+  g.beginPath();
+  if (kind === 'J') {
+    g.rect(cx - 16, cy - 26, 32, 8);
+    g.rect(cx - 7, cy - 38, 14, 14);
+  } else {
+    g.moveTo(cx - 18, cy - 18);
+    g.lineTo(cx - 12, cy - 38);
+    g.lineTo(cx - 4, cy - 22);
+    g.lineTo(cx, cy - 42);
+    g.lineTo(cx + 4, cy - 22);
+    g.lineTo(cx + 12, cy - 38);
+    g.lineTo(cx + 18, cy - 18);
+    g.closePath();
+  }
+  g.fill();
+  if (kind === 'K') {
+    g.strokeStyle = '#6a3e28';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(cx - 6, cy + 4);
+    g.quadraticCurveTo(cx + 12, cy + 10, cx + 4, cy + 20);
+    g.stroke();
+  }
+  g.fillStyle = '#f7f1e4';
+  g.font = 'bold 18px Georgia';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(sym, cx, cy + 26);
+}
+function paintFace(g, w, h, card) {
+  const info = suitInfo(card.suit);
+  const sym = info ? info.sym : '';
+  const red = !!(info && info.red);
+  const label = rankLabel(card.rank);
+  g.fillStyle = '#fbf6ee';
+  g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#2a241c';
+  g.lineWidth = 8;
+  g.strokeRect(6, 6, w - 12, h - 12);
+  g.strokeStyle = '#d9c7a4';
+  g.lineWidth = 2;
+  g.strokeRect(16, 16, w - 32, h - 32);
+  paintIndex(g, label, sym, red, w, h);
+  if (card.rank === 1) {
+    paintPip(g, w / 2, h / 2 - 8, sym, red, 150, false);
+    g.fillStyle = red ? '#d0122d' : '#16141c';
+    g.font = 'bold 22px Georgia';
+    g.textAlign = 'center';
+    g.fillText('ACE', w / 2, h / 2 + 78);
+    return;
+  }
+  if (card.rank >= 11) {
+    const kind = label;
+    g.save();
+    g.beginPath();
+    roundRect(g, 58, 100, w - 116, h - 200, 10);
+    g.clip();
+    g.fillStyle = red ? '#f8e7ea' : '#e7eef6';
+    g.fillRect(58, 100, w - 116, h - 200);
+    paintFigure(g, w / 2, h * 0.34, kind, red, sym);
+    g.save();
+    g.translate(w, h);
+    g.rotate(Math.PI);
+    paintFigure(g, w / 2, h * 0.34, kind, red, sym);
+    g.restore();
+    g.restore();
+    g.fillStyle = '#fbf6ee';
+    g.fillRect(58, h / 2 - 20, w - 116, 40);
+    g.strokeStyle = red ? '#d0122d' : '#17171c';
+    g.lineWidth = 2;
+    g.strokeRect(58, h / 2 - 20, w - 116, 40);
+    g.fillStyle = red ? '#d0122d' : '#17171c';
+    g.font = 'bold 28px Georgia';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(label + '  ' + sym, w / 2, h / 2);
+    return;
+  }
+  const pips = FACE_PIPS[card.rank] || [];
+  const left = 78;
+  const top = 108;
+  const pw = w - 156;
+  const ph = h - 216;
+  pips.forEach(p => paintPip(g, left + p[0] * pw, top + p[1] * ph, sym, red, card.rank >= 8 ? 34 : 42, !!p[2]));
+}
+function paintWild(g, w, h) {
+  const grd = g.createLinearGradient(0, 0, w, h);
+  grd.addColorStop(0, '#5c2d86');
+  grd.addColorStop(1, '#e0b44a');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#fff1c4';
+  g.lineWidth = 8;
+  g.strokeRect(10, 10, w - 20, h - 20);
+  g.fillStyle = '#fff8ea';
+  g.font = 'bold 54px Georgia';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('\u2605', 48, 48);
+  g.font = 'bold 120px Georgia';
+  g.fillText('\u2605', w / 2, h / 2 - 10);
+  g.font = 'bold 36px Georgia';
+  g.fillText('WILD', w / 2, h - 70);
+}
+function paintBack(g, w, h) {
+  g.fillStyle = '#0e3b28';
+  g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#e6c56a';
+  g.lineWidth = 10;
+  g.strokeRect(8, 8, w - 16, h - 16);
+  g.strokeStyle = '#f3e2b0';
+  g.lineWidth = 2;
+  g.strokeRect(20, 20, w - 40, h - 40);
+  const cx = w / 2;
+  const cy = h / 2 + 8;
+  g.strokeStyle = '#f4f4f4';
+  g.lineWidth = 4;
+  g.beginPath();
+  g.moveTo(cx + 8, cy - 10);
+  g.lineTo(cx + 8, cy - 92);
+  g.stroke();
+  g.fillStyle = '#d0122d';
+  g.beginPath();
+  g.moveTo(cx + 8, cy - 92);
+  g.lineTo(cx + 42, cy - 78);
+  g.lineTo(cx + 8, cy - 64);
+  g.fill();
+  g.fillStyle = '#f6f3ea';
+  g.beginPath();
+  g.arc(cx, cy + 18, 42, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = 'rgba(20,40,30,0.28)';
+  [[-16, 6], [0, -8], [18, 8], [-6, 22], [14, 24], [-20, 24]].forEach(d => {
+    g.beginPath();
+    g.arc(cx + d[0], cy + 18 + d[1], 4, 0, Math.PI * 2);
+    g.fill();
+  });
+  g.fillStyle = '#1a1a1a';
+  g.beginPath();
+  g.ellipse(cx, cy - 8, 28, 18, 0, 0, Math.PI * 2);
+  g.fill();
+  g.beginPath();
+  g.arc(cx + 22, cy - 10, 12, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = '#1a1a1a';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(cx + 30, cy - 16);
+  g.quadraticCurveTo(cx + 48, cy - 40, cx + 36, cy - 52);
+  g.moveTo(cx + 24, cy - 20);
+  g.quadraticCurveTo(cx + 18, cy - 46, cx + 4, cy - 50);
+  g.stroke();
+  g.fillStyle = '#f4f4f4';
+  g.beginPath();
+  g.arc(cx + 26, cy - 12, 3.5, 0, Math.PI * 2);
+  g.arc(cx + 34, cy - 10, 3.5, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#111';
+  g.beginPath();
+  g.arc(cx + 27, cy - 12, 1.5, 0, Math.PI * 2);
+  g.arc(cx + 35, cy - 10, 1.5, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = '#1a1a1a';
+  g.lineWidth = 2;
+  [[-22, 0], [-18, 10], [-10, 16], [8, 4], [6, 14], [2, 18]].forEach(leg => {
+    g.beginPath();
+    g.moveTo(cx + leg[0] * 0.4, cy);
+    g.lineTo(cx + leg[0], cy + leg[1]);
+    g.stroke();
+  });
+  g.strokeStyle = '#c9a24b';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(cx - 10, cy - 4);
+  g.lineTo(cx - 46, cy + 28);
+  g.stroke();
+  g.beginPath();
+  g.arc(cx - 50, cy + 34, 8, 0, Math.PI * 2);
+  g.stroke();
+  g.fillStyle = '#f3e2b0';
+  g.font = 'bold 28px Georgia';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('BUG GUYS', cx, 78);
+  g.font = 'bold 16px Georgia';
+  g.fillText('INVITATIONAL', cx, 104);
+  g.font = '12px Georgia';
+  g.fillText('A GOLF WEEKEND', cx, h - 58);
+}
+
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+class Table3D {
+  constructor(canvas, onPick) {
+    this.canvas = canvas;
+    this.onPick = onPick;
+    this.textures = new Map();
+    this.pickables = [];
+    this.view = null;
+    this.selected = new Set();
+    this.seenRoll = -1;
+    this.tumble = null;
+    this.planted = false;
+    this.dieSize = 0.12;
+    this.dieRest = 0.27;
+    this.dieGap = 0.2;
+    this.dieUpright = { 1: 0, 2: 0, 3: -Math.PI / 2, 4: Math.PI / 2, 5: Math.PI, 6: Math.PI / 2 };
+    this.flights = [];
+    this.dealAnim = null;
+    this.dealing = false;
+    this.prevPhase = null;
+    this.stamp = '';
+    this.flyKey = '';
+    const small = Math.min(window.innerWidth, window.innerHeight) < 760;
+    this.renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: !small, alpha: false, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2));
+    this.renderer.setClearColor(0x140e0c);
+    this.renderer.shadowMap.enabled = !small;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    if (THREE.SRGBColorSpace) this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.scene = new THREE.Scene();
+    this.scene.fog = new THREE.Fog(0x140e0c, 16, 34);
+    this.camera = new THREE.PerspectiveCamera(46, 1, 0.1, 80);
+    this.camera.position.set(0, 14.2, 3.15);
+    this.controls = new THREE.OrbitControls(this.camera, canvas);
+    this.controls.target.set(0, 0.05, 0.15);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.08;
+    this.controls.minDistance = 6.2;
+    this.controls.maxDistance = 18;
+    this.controls.minPolarAngle = 0.18;
+    this.controls.maxPolarAngle = 1.05;
+    this.controls.maxAzimuthAngle = 2.4;
+    this.controls.minAzimuthAngle = -2.4;
+    this.raycaster = new THREE.Raycaster();
+    this.mouse = new THREE.Vector2();
+    this.dynamic = new THREE.Group();
+    this.scene.add(this.dynamic);
+    this._buildRoom();
+    this._buildDice();
+    this.crown = this._buildCrown();
+    this.crown.visible = false;
+    this.scene.add(this.crown);
+    this.medallion = this._buildMedallion();
+    this.medallion.visible = false;
+    this.scene.add(this.medallion);
+    this.handGroup = new THREE.Group();
+    this.handGroup.position.set(0, 0.3, 2.05);
+    this.scene.add(this.handGroup);
+    this.flightGroup = new THREE.Group();
+    this.scene.add(this.flightGroup);
+    canvas.addEventListener('pointerdown', (e) => { this.down = { x: e.clientX, y: e.clientY }; });
+    canvas.addEventListener('pointerup', (e) => {
+      if (!this.down) return;
+      const dx = e.clientX - this.down.x;
+      const dy = e.clientY - this.down.y;
+      this.down = null;
+      if (dx * dx + dy * dy > 36) return;
+      this.pick(e);
+    });
+    window.addEventListener('resize', () => this.resize());
+    this.resize();
+    this.clock = new THREE.Clock();
+    const loop = () => {
+      this._raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.05, this.clock.getDelta());
+      const t = this.clock.elapsedTime;
+      if (this.crown && this.crown.visible) {
+        this.crown.position.y = this.crownBase + Math.sin(t * 2.1) * 0.07;
+        this.crown.rotation.y = t * 0.55;
+      }
+      if (this.tumble) {
+        this.tumble.u += dt / this.tumble.dur;
+        const u = Math.min(1, this.tumble.u);
+        if (u >= 1) {
+          this.tumble = null;
+          this.planted = true;
+          this._plantDice();
+        } else {
+          const e = 1 - Math.pow(1 - u, 3);
+          this.dice.forEach(d => {
+            if (d.hold) {
+              d.mesh.quaternion.copy(d.to);
+              d.mesh.position.y = this.dieRest;
+            } else {
+              d.mesh.quaternion.copy(d.from).slerp(d.to, e);
+              d.mesh.position.y = this.dieRest + Math.sin(Math.PI * u) * this.tumble.hop;
+            }
+          });
+        }
+      }
+      this._tickMotion(dt);
+      this.controls.update();
+      this.renderer.render(this.scene, this.camera);
+    };
+    loop();
+  }
+  resize() {
+    const stage = this.canvas.parentElement;
+    const w = Math.max(1, stage.clientWidth);
+    const h = Math.max(1, stage.clientHeight);
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+  _mat(opts) { return new THREE.MeshStandardMaterial(opts); }
+  _tex(canvas) {
+    const tex = new THREE.CanvasTexture(canvas);
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    return tex;
+  }
+  _feltTex() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 512;
+    const g = c.getContext('2d');
+    g.fillStyle = '#1c743f';
+    g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 5000; i++) {
+      g.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.035)';
+      g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+    }
+    const grd = g.createRadialGradient(256, 256, 40, 256, 256, 360);
+    grd.addColorStop(0, 'rgba(255,255,255,0.05)');
+    grd.addColorStop(1, 'rgba(0,0,0,0.32)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 512, 512);
+    return this._tex(c);
+  }
+  _woodTex() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#6a4630';
+    g.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 7) {
+      g.fillStyle = y % 14 === 0 ? 'rgba(40,20,10,0.18)' : 'rgba(255,220,180,0.05)';
+      g.fillRect(0, y, 256, 3);
+    }
+    return this._tex(c);
+  }
+  _cardTex(card) {
+    const key = !card ? 'back' : (card.wild ? 'wild' : card.suit + ':' + card.rank);
+    if (this.textures.has(key)) return this.textures.get(key);
+    const c = document.createElement('canvas');
+    c.width = 300; c.height = 420;
+    const g = c.getContext('2d');
+    if (!card) paintBack(g, 300, 420);
+    else if (card.wild) paintWild(g, 300, 420);
+    else paintFace(g, 300, 420, card);
+    const tex = this._tex(c);
+    this.textures.set(key, tex);
+    return tex;
+  }
+  _plane(texture, w, h) {
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      this._mat({ map: texture, roughness: 0.55, metalness: 0.04, side: THREE.DoubleSide })
+    );
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    return mesh;
+  }
+  _buildRoom() {
+    const felt = this._mat({ map: this._feltTex(), roughness: 1, metalness: 0 });
+    const wood = this._mat({ map: this._woodTex(), roughness: 0.72, metalness: 0.05 });
+    const burg = this._mat({ color: 0x6e1c38, roughness: 0.92, metalness: 0 });
+    const gold = this._mat({ color: 0xd4b15e, metalness: 0.72, roughness: 0.28 });
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(14, 48), this._mat({ color: 0x1a120e, roughness: 1 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -2.75; floor.receiveShadow = true;
+    this.scene.add(floor);
+    const rug = new THREE.Mesh(new THREE.CircleGeometry(7.3, 48), this._mat({ color: 0x4a1428, roughness: 0.95 }));
+    rug.rotation.x = -Math.PI / 2; rug.position.y = -2.72; rug.receiveShadow = true;
+    this.scene.add(rug);
+    const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.55, 2.35, 28), wood);
+    pedestal.position.y = -1.35; pedestal.castShadow = true; pedestal.receiveShadow = true;
+    this.scene.add(pedestal);
+    const rail = new THREE.Mesh(new THREE.CylinderGeometry(5.15, 5.25, 0.42, 64), wood);
+    rail.position.y = -0.12; rail.castShadow = true; rail.receiveShadow = true;
+    this.scene.add(rail);
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(4.95, 4.95, 0.12, 64), burg);
+    ring.position.y = 0.08; ring.receiveShadow = true;
+    this.scene.add(ring);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(4.42, 4.42, 0.1, 64), felt);
+    top.position.y = 0.14; top.receiveShadow = true;
+    this.scene.add(top);
+    const trim = new THREE.Mesh(new THREE.TorusGeometry(4.42, 0.035, 8, 80), gold);
+    trim.rotation.x = Math.PI / 2; trim.position.y = 0.2;
+    this.scene.add(trim);
+    this.scene.add(new THREE.AmbientLight(0xfff0dd, 0.42));
+    this.scene.add(new THREE.HemisphereLight(0xfff1dd, 0x3a2418, 0.5));
+    const spot = new THREE.SpotLight(0xfff0c8, 18, 28, Math.PI / 4.4, 0.45, 1);
+    spot.position.set(0, 11.5, 0.4);
+    spot.target.position.set(0, 0, 0);
+    spot.castShadow = this.renderer.shadowMap.enabled;
+    spot.shadow.mapSize.set(1024, 1024);
+    this.scene.add(spot); this.scene.add(spot.target);
+    const fill = new THREE.DirectionalLight(0xffe8cc, 0.7);
+    fill.position.set(0, 5, 10);
+    this.scene.add(fill);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 16), new THREE.MeshBasicMaterial({ color: 0xfff3c9 }));
+    bulb.position.set(0, 4.6, -3.35);
+    this.scene.add(bulb);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.28, 18, 1, true), this._mat({ color: 0x2a2118, roughness: 0.8, side: THREE.DoubleSide }));
+    shade.position.set(0, 4.82, -3.35);
+    this.scene.add(shade);
+  }
+  _pipTex(n) {
+    const key = 'pip' + n;
+    if (this.textures.has(key)) return this.textures.get(key);
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = '#f7f3ea';
+    roundRect(g, 4, 4, 120, 120, 16); g.fill();
+    g.fillStyle = '#1c1a22';
+    g.font = 'bold 92px Georgia';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(String(n), 64, 68);
+    const tex = this._tex(c);
+    this.textures.set(key, tex);
+    return tex;
+  }
+  _buildDice() {
+    this.diceGroup = new THREE.Group();
+    this.scene.add(this.diceGroup);
+    const order = [3, 4, 1, 6, 2, 5];
+    this.dice = [];
+    for (let i = 0; i < 5; i++) {
+      const mats = order.map(n => this._mat({ map: this._pipTex(n), roughness: 0.45, metalness: 0.05 }));
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(this.dieSize, this.dieSize, this.dieSize), mats);
+      mesh.castShadow = false;
+      mesh.position.set((i - 2) * this.dieGap, this.dieRest, 0.05);
+      mesh.userData = { type: 'die', index: i };
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(this.dieSize * 0.72, 0.012, 6, 16),
+        this._mat({ color: 0xffd76a, emissive: 0xffb000, emissiveIntensity: 0.7, roughness: 0.3, metalness: 0.4 })
+      );
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = -this.dieSize * 0.55;
+      ring.visible = false;
+      mesh.add(ring);
+      this.diceGroup.add(mesh);
+      this.dice.push({ mesh: mesh, ring: ring, from: new THREE.Quaternion(), to: new THREE.Quaternion() });
+    }
+  }
+  _buildCrown() {
+    const g = new THREE.Group();
+    const gold = this._mat({ color: 0xf0d078, metalness: 0.85, roughness: 0.22, emissive: 0x8a5a10, emissiveIntensity: 0.35 });
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.58, 0.22, 24), gold);
+    g.add(band);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.045, 8, 24), gold);
+    rim.rotation.x = Math.PI / 2; rim.position.y = 0.11; g.add(rim);
+    for (let i = 0; i < 5; i++) {
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.62, 8), gold);
+      const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      spike.position.set(Math.cos(a) * 0.42, 0.38, Math.sin(a) * 0.42);
+      g.add(spike);
+    }
+    const jewel = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 14), this._mat({ color: 0xc83a4a, emissive: 0x6a1020, emissiveIntensity: 0.45, roughness: 0.3 }));
+    jewel.position.set(0, 0.72, 0.42); g.add(jewel);
+    g.scale.setScalar(0.55);
+    return g;
+  }
+  _medallionTex(suit) {
+    const key = 'med' + (suit || '');
+    if (this.textures.has(key)) return this.textures.get(key);
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#6e1d38'; g.beginPath(); g.arc(128, 128, 120, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#e6c56a'; g.lineWidth = 12; g.stroke();
+    g.fillStyle = '#f6e7c1'; g.font = 'bold 54px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('BOSS', 128, suit ? 108 : 128);
+    if (suit && suitInfo(suit)) {
+      g.font = 'bold 64px Georgia';
+      g.fillText(suitInfo(suit).sym, 128, 168);
+    }
+    const tex = this._tex(c);
+    this.textures.set(key, tex);
+    return tex;
+  }
+  _buildMedallion() {
+    const g = new THREE.Group();
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.07, 32), this._mat({ color: 0xe8c872, metalness: 0.8, roughness: 0.25, emissive: 0x5a4010, emissiveIntensity: 0.2 }));
+    disc.castShadow = true; g.add(disc);
+    this.medalFace = new THREE.Mesh(new THREE.CircleGeometry(0.36, 28), new THREE.MeshBasicMaterial({ map: this._medallionTex(null) }));
+    this.medalFace.rotation.x = -Math.PI / 2;
+    this.medalFace.position.y = 0.04;
+    g.add(this.medalFace);
+    return g;
+  }
+  _sprite(lines, opts) {
+    opts = opts || {};
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 160;
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, 512, 160);
+    g.fillStyle = opts.bg || 'rgba(28,12,16,0.88)';
+    roundRect(g, 16, 28, 480, 104, 22); g.fill();
+    g.strokeStyle = '#e6c56a'; g.lineWidth = 6; g.stroke();
+    g.fillStyle = opts.color || '#f6e7c1';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = 'bold ' + (opts.size || 42) + 'px Georgia';
+    const list = Array.isArray(lines) ? lines : [lines];
+    list.forEach((line, i) => g.fillText(line, 256, list.length === 1 ? 80 : 62 + i * 40));
+    const map = this._tex(c);
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: map, transparent: true, depthTest: false }));
+    s.material.userData.disposeMap = true;
+    s.scale.set(opts.sx || 1.7, opts.sy || 0.53, 1);
+    return s;
+  }
+  _spot(rel) {
+    return [{ x: 0, z: 2.45 }, { x: -2.65, z: 0.05 }, { x: 0, z: -2.6 }, { x: 2.65, z: 0.05 }][rel];
+  }
+  _basis(rel) {
+    if (rel === 0) return { ix: 0, iz: -1, tx: 1, tz: 0 };
+    if (rel === 1) return { ix: 1, iz: 0, tx: 0, tz: 1 };
+    if (rel === 2) return { ix: 0, iz: 1, tx: 1, tz: 0 };
+    return { ix: -1, iz: 0, tx: 0, tz: 1 };
+  }
+  quatFor(value) {
+    const axis = {
+      1: [0, 1, 0, 0],
+      6: [1, 0, 0, Math.PI],
+      3: [0, 0, 1, Math.PI / 2],
+      4: [0, 0, 1, -Math.PI / 2],
+      2: [1, 0, 0, -Math.PI / 2],
+      5: [1, 0, 0, Math.PI / 2]
+    }[value] || [0, 1, 0, 0];
+    const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(axis[0], axis[1], axis[2]), axis[3]);
+    const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.dieUpright[value] || 0);
+    return yaw.multiply(turn);
+  }
+  _plantDice() {
+    const dice = this.view && this.view.dice;
+    if (!dice) return;
+    this.dice.forEach((d, i) => {
+      d.mesh.quaternion.copy(this.quatFor(dice[i]));
+      d.mesh.position.y = this.dieRest;
+      d.mesh.position.x = (i - 2) * this.dieGap;
+      d.mesh.position.z = 0.05;
+    });
+  }
+  _stamp(view) {
+    const me = view.players.find(p => p.isYou);
+    const hand = me && me.hand ? me.hand.map(c => c.id).join(',') : '';
+    const sel = Array.from(this.selected || []).sort().join(',');
+    const arr = (view.arrivals || []).map(a => a.id + a.source).join(',');
+    const melds = view.players.map(p => p.melds.map(m => (m.cards || []).map(c => c.id).join('.') + (m.faceDown ? 'd' : 'u') + m.multiplier).join('|')).join(';');
+    const counts = view.players.map(p => p.handCount).join(',');
+    return [view.phase, view.round, view.turn, view.deckCount, view.discardTop && view.discardTop.id, view.bountySeat, view.bossRevealed, view.bossSuit, hand, sel, arr, melds, counts, view.dealSerial || 0].join('#');
+  }
+  setView(view, selected) {
+    const prev = this.view;
+    this.view = view;
+    this.selected = selected || new Set();
+    if (!view) return;
+    if (this.prevPhase === 'deal' && view.phase !== 'deal' && view.players.some(p => p.handCount > 0)) this._startDeal(view);
+    this.prevPhase = view.phase;
+    const stamp = this._stamp(view);
+    const same = stamp === this.stamp;
+    this.stamp = stamp;
+    if (!same && !this.dealing) {
+      this.syncHand();
+      this.syncTable();
+    }
+    this.syncDice();
+    this.syncMarkers();
+    if (!this.dealing) this._maybeFly(prev, view);
+  }
+  _startDeal(view) {
+    this.dealing = true;
+    clearGroup(this.flightGroup);
+    this.flights = [];
+    const me = view.players.find(p => p.isYou);
+    const cards = [];
+    for (let n = 0; n < 11; n++) {
+      view.players.forEach(p => {
+        cards.push({
+          seat: p.seat,
+          face: p.isYou && me && me.hand ? me.hand[n] : null,
+          slot: n
+        });
+      });
+    }
+    cards.push({ discard: true, face: view.discardTop });
+    this.dealAnim = { cards: cards, next: 0, wait: 0 };
+    this.syncHand();
+    this.syncTable();
+  }
+  _handSlot(n, total) {
+    const cols = total > 8 ? Math.ceil(total / 2) : total;
+    const cardW = total > 14 ? 0.36 : total > 10 ? 0.42 : 0.48;
+    const cardH = cardW * 1.4;
+    const rowGap = cardH + 0.1;
+    const gap = Math.min(cardW + 0.04, total > 8 ? 0.5 : 0.58);
+    const col = n % cols;
+    const row = Math.floor(n / cols);
+    const rowCount = Math.min(cols, total - row * cols);
+    return {
+      x: (col - (rowCount - 1) / 2) * gap,
+      y: 0,
+      z: row * rowGap,
+      w: cardW,
+      h: cardH
+    };
+  }
+  _tickMotion(dt) {
+    if (this.dealAnim) {
+      this.dealAnim.wait -= dt;
+      while (this.dealAnim.wait <= 0 && this.dealAnim.next < this.dealAnim.cards.length && this.flights.length < 6) {
+        this._launchDeal(this.dealAnim.cards[this.dealAnim.next]);
+        this.dealAnim.next += 1;
+        this.dealAnim.wait += 0.055;
+      }
+      if (this.dealAnim.next >= this.dealAnim.cards.length && !this.flights.length) {
+        this.dealAnim = null;
+        this.dealing = false;
+        this.stamp = '';
+        if (this.view) { this.syncHand(); this.syncTable(); }
+      }
+    }
+    const keep = [];
+    this.flights.forEach(f => {
+      f.u += dt / f.dur;
+      const u = Math.min(1, f.u);
+      const e = u < 0 ? 0 : 1 - Math.pow(1 - u, 3);
+      if (f.slot != null && this.view) {
+        const me = this.view.players.find(p => p.isYou);
+        const total = me && me.hand ? me.hand.length : 11;
+        const slot = this._handSlot(f.slot, total || 11);
+        const dest = new THREE.Vector3(slot.x, slot.y, slot.z);
+        this.handGroup.localToWorld(dest);
+        f.to.copy(dest);
+      }
+      f.mesh.position.lerpVectors(f.from, f.to, e);
+      f.mesh.position.y += Math.sin(Math.PI * Math.max(0, Math.min(1, u))) * 0.35;
+      if (u >= 1) {
+        this.flightGroup.remove(f.mesh);
+        disposeTree(f.mesh);
+      } else keep.push(f);
+    });
+    this.flights = keep;
+  }
+  _launchDeal(item) {
+    const tex = this._cardTex(item.face || null);
+    const mesh = this._plane(tex, 0.42, 0.58);
+    mesh.rotation.x = -Math.PI / 2;
+    const from = new THREE.Vector3(-1.55, 0.55, -1.05);
+    let to;
+    if (item.discard) to = new THREE.Vector3(1.55, 0.33, -1.05);
+    else {
+      const p = this.view.players.find(pl => pl.seat === item.seat);
+      const rel = (p.seat - this.view.you + 4) % 4;
+      const spot = this._spot(rel);
+      if (rel === 0) {
+        const slot = this._handSlot(item.slot, 11);
+        to = new THREE.Vector3(slot.x, slot.y, slot.z);
+        this.handGroup.localToWorld(to);
+      } else {
+        to = new THREE.Vector3(spot.x + (item.slot - 5) * 0.08, 0.32, spot.z + (rel === 2 ? 0.35 : 0));
+      }
+    }
+    mesh.position.copy(from);
+    this.flightGroup.add(mesh);
+    this.flights.push({ mesh: mesh, from: from, to: to, u: 0, dur: 0.32, slot: item.discard || item.seat !== this.view.you ? null : item.slot });
+  }
+  _maybeFly(prev, view) {
+    const ids = (view.arrivals || []).map(a => a.id).join(',');
+    if (!ids || ids === this.flyKey) return;
+    this.flyKey = ids;
+    const me = view.players.find(p => p.isYou);
+    if (!me || !me.hand) return;
+    (view.arrivals || []).forEach((a, i) => {
+      const card = me.hand.find(c => c.id === a.id);
+      if (!card) return;
+      const slot = me.hand.findIndex(c => c.id === a.id);
+      const tex = this._cardTex(card);
+      const mesh = this._plane(tex, 0.42, 0.58);
+      mesh.rotation.x = -Math.PI / 2;
+      const from = a.source === 'discard'
+        ? new THREE.Vector3(1.55, 0.62, -1.05)
+        : a.source === 'raid'
+          ? new THREE.Vector3(0, 0.8, 0.3)
+          : a.source === 'trade'
+            ? new THREE.Vector3(0, 0.9, -1.2)
+            : new THREE.Vector3(-1.55, 0.62 + i * 0.04, -1.05);
+      const place = this._handSlot(slot, me.hand.length);
+      const to = new THREE.Vector3(place.x, place.y, place.z);
+      this.handGroup.localToWorld(to);
+      mesh.position.copy(from);
+      this.flightGroup.add(mesh);
+      this.flights.push({ mesh: mesh, from: from, to: to, u: -i * 0.12, dur: 0.46, slot: slot });
+    });
+  }
+  syncHand() {
+    clearGroup(this.handGroup);
+    if (this.dealing) return;
+    const me = this.view.players.find(p => p.isYou);
+    const cards = (me && me.hand) || [];
+    const n = cards.length;
+    const fresh = new Set((this.view.arrivals || []).map(a => a.id));
+    cards.forEach((card, i) => {
+      const slot = this._handSlot(i, n);
+      const sel = this.selected.has(card.id);
+      const mesh = this._plane(this._cardTex(card), slot.w, slot.h);
+      mesh.position.set(slot.x, sel ? 0.05 : 0, slot.z);
+      mesh.rotation.set(-Math.PI / 2, 0, 0);
+      mesh.userData = { type: 'hand', id: card.id };
+      if (sel || fresh.has(card.id)) {
+        const glow = new THREE.Mesh(new THREE.PlaneGeometry(slot.w + 0.06, slot.h + 0.06), new THREE.MeshBasicMaterial({ color: 0xffd76a, side: THREE.DoubleSide }));
+        glow.position.z = -0.02;
+        mesh.add(glow);
+      }
+      this.handGroup.add(mesh);
+    });
+    if (this.pickables) {
+      this.pickables = this.pickables.filter(o => !o.userData || o.userData.type !== 'hand');
+      this.handGroup.children.forEach(mesh => this.pickables.push(mesh));
+    }
+  }
+  syncTable() {
+    clearGroup(this.dynamic);
+    this.pickables = this.dice.map(d => d.mesh);
+    const view = this.view;
+    view.players.forEach(p => {
+      const rel = (p.seat - view.you + 4) % 4;
+      const spot = this._spot(rel);
+      const b = this._basis(rel);
+      if (rel !== 0 && !this.dealing) {
+        const count = Math.min(p.handCount || 0, 11);
+        for (let i = 0; i < count; i++) {
+          const t = count === 1 ? 0.5 : i / (count - 1);
+          const mesh = this._plane(this._cardTex(null), 0.4, 0.56);
+          const along = (t - 0.5) * Math.min(2.6, count * 0.26);
+          mesh.position.set(
+            spot.x - b.ix * 0.85 + b.tx * along,
+            0.32,
+            spot.z - b.iz * 0.85 + b.tz * along
+          );
+          mesh.rotation.x = -Math.PI / 2;
+          this.dynamic.add(mesh);
+        }
+      }
+      const label = this._sprite([
+        (p.isBounty ? '\u265B ' : '') + p.name + (p.isBoss ? ' \u25C6' : ''),
+        String(p.score) + ' pts'
+      ], { size: 40, sx: 1.8, sy: 0.56 });
+      if (rel === 0) {
+        label.position.set(0, 0.48, 3.22);
+        label.scale.multiplyScalar(0.72);
+      }
+      else if (rel === 1) label.position.set(spot.x - 1.55, 0.95, spot.z + 1.15);
+      else if (rel === 3) label.position.set(spot.x + 1.55, 0.95, spot.z + 1.15);
+      else label.position.set(spot.x + 1.7, 0.95, spot.z - 0.15);
+      this.dynamic.add(label);
+      p.melds.forEach((m, mi) => {
+        const depth = (rel === 0 ? 1.35 : 0.72) + mi * 0.78;
+        const originX = spot.x + b.ix * depth;
+        const originZ = spot.z + b.iz * depth;
+        const shown = m.cards || null;
+        if (!shown) {
+          const n = Math.min(m.cardCount, 4);
+          for (let i = 0; i < n; i++) {
+            const mesh = this._plane(this._cardTex(null), 0.42, 0.6);
+            mesh.position.set(originX + (i - (n - 1) / 2) * 0.22, 0.32, originZ);
+            mesh.rotation.x = -Math.PI / 2;
+            this.dynamic.add(mesh);
+          }
+          const tag = this._sprite(['DIRTY', m.label], { bg: 'rgba(120,16,32,0.92)', size: 28, sx: 1.7, sy: 0.48 });
+          tag.position.set(originX - b.ix * 0.15, 1.85, originZ - b.iz * 0.15);
+          this.dynamic.add(tag);
+        } else {
+          const per = 6;
+          shown.forEach((card, i) => {
+            const row = Math.floor(i / per);
+            const col = i % per;
+            const count = Math.min(per, shown.length - row * per);
+            const mesh = this._plane(this._cardTex(card), 0.42, 0.6);
+            const along = (col - (count - 1) / 2) * 0.28;
+            mesh.position.set(originX + along, 0.32 + row * 0.01, originZ + b.iz * row * 0.42);
+            mesh.rotation.x = -Math.PI / 2;
+            if (view.effect && view.effect.type === 'raid' && view.yourTurn && p.seat !== view.you && m.faceUp) {
+              mesh.userData = { type: 'raid', id: card.id };
+            }
+            if (view.effect && view.effect.type === 'double' && view.yourTurn && p.isYou && m.faceUp) {
+              mesh.userData = { type: 'double', id: m.id };
+            }
+            this.dynamic.add(mesh);
+            this.pickables.push(mesh);
+          });
+          const rows = Math.ceil(shown.length / per);
+          if (m.multiplier > 1) {
+            const badge = this._sprite(['\u00d7' + m.multiplier], { size: 64, sx: 0.62, sy: 0.32 });
+            badge.position.set(originX, 0.7, originZ + b.iz * rows * 0.42);
+            this.dynamic.add(badge);
+          }
+          if (m.dirty) {
+            const tag = this._sprite(['DIRTY', m.label], { bg: 'rgba(120,16,32,0.92)', size: 30, sx: 1.5, sy: 0.4 });
+            tag.position.set(originX, 0.95, originZ + b.iz * rows * 0.42);
+            this.dynamic.add(tag);
+          }
+        }
+      });
+    });
+    const deckN = Math.min(8, Math.max(1, Math.ceil((view.deckCount || 0) / 30)));
+    for (let i = 0; i < (view.deckCount ? deckN : 0); i++) {
+      const mesh = this._plane(this._cardTex(null), 0.7, 1.0);
+      mesh.position.set(-1.55, 0.32 + i * 0.02, -1.05);
+      mesh.rotation.x = -Math.PI / 2;
+      this.dynamic.add(mesh);
+    }
+    const deckTag = this._sprite(['Deck ' + view.deckCount], { size: 40, sx: 1.15, sy: 0.4 });
+    deckTag.position.set(-1.55, 0.85, -1.05);
+    this.dynamic.add(deckTag);
+    if (view.discardTop && !this.dealing) {
+      const under = this._plane(this._cardTex(null), 0.7, 1.0);
+      under.position.set(1.55, 0.32, -1.05);
+      under.rotation.x = -Math.PI / 2;
+      this.dynamic.add(under);
+      const top = this._plane(this._cardTex(view.discardTop), 0.7, 1.0);
+      top.position.set(1.55, 0.36, -1.05);
+      top.rotation.x = -Math.PI / 2;
+      this.dynamic.add(top);
+    }
+    const discTag = this._sprite(['Discard ' + view.discardCount], { size: 36, sx: 1.3, sy: 0.4 });
+    discTag.position.set(1.55, 0.9, -1.05);
+    this.dynamic.add(discTag);
+    this.handGroup.children.forEach(mesh => this.pickables.push(mesh));
+  }
+  syncDice() {
+    const view = this.view;
+    const rolled = view.dice.every(d => d > 0);
+    if (rolled && view.rollSerial !== this.seenRoll) {
+      this.seenRoll = view.rollSerial;
+      this.planted = false;
+      const yours = !!view.yourTurn;
+      this.tumble = { u: 0, dur: yours ? 0.8 : 0.22, hop: yours ? 0.22 : 0.05 };
+      this.dice.forEach((d, i) => {
+        const held = !!(view.locks && view.locks[i]);
+        d.hold = held;
+        d.to.copy(this.quatFor(view.dice[i]));
+        if (held) d.from.copy(d.to);
+        else {
+          d.from.copy(d.mesh.quaternion);
+          d.from.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6)));
+        }
+      });
+    } else if (rolled && !this.tumble) {
+      this.planted = true;
+      this._plantDice();
+    }
+    if (!rolled) {
+      this.tumble = null;
+      this.planted = false;
+      this.dice.forEach((d, i) => {
+        d.hold = false;
+        d.mesh.rotation.set(0.25, i * 0.2, 0.15);
+        d.mesh.position.y = this.dieRest;
+        d.mesh.position.x = (i - 2) * this.dieGap;
+        d.mesh.position.z = 0.05;
+      });
+    }
+    this.dice.forEach((d, i) => { d.ring.visible = !!(view.locks && view.locks[i]); });
+  }
+  syncMarkers() {
+    const view = this.view;
+    if (view.bountySeat == null) this.crown.visible = false;
+    else {
+      const rel = (view.bountySeat - view.you + 4) % 4;
+      const spot = this._spot(rel);
+      const crownPark = [{ x: -1.15, z: 0.15 }, { x: 0.05, z: -0.85 }, { x: 1.05, z: 0.2 }, { x: -0.05, z: 0.85 }];
+      this.crown.visible = true;
+      this.crown.position.set(spot.x + crownPark[rel].x, 1.85, spot.z + crownPark[rel].z);
+      this.crownBase = 1.85;
+    }
+    const bossRel = (view.bossSeat - view.you + 4) % 4;
+    const boss = this._spot(bossRel);
+    const medalPark = [{ x: -2.45, z: -1.15 }, { x: 0.2, z: 1.2 }, { x: 1.45, z: 0.45 }, { x: -0.15, z: 1.15 }];
+    this.medallion.visible = true;
+    this.medallion.position.set(boss.x + medalPark[bossRel].x, 0.28, boss.z + medalPark[bossRel].z);
+    const suit = view.bossRevealed ? view.bossSuit : null;
+    this.medalFace.material.map = this._medallionTex(suit);
+    this.medalFace.material.needsUpdate = true;
+  }
+  pick(e) {
+    const rect = this.canvas.getBoundingClientRect();
+    this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.mouse, this.camera);
+    const hits = this.raycaster.intersectObjects(this.pickables, true);
+    for (let i = 0; i < hits.length; i++) {
+      let o = hits[i].object;
+      while (o && !o.userData.type) o = o.parent;
+      if (o && o.userData.type) { this.onPick(o.userData); return; }
+    }
+  }
+}
+function disposeTree(obj) {
+  if (!obj) return;
+  if (obj.geometry) obj.geometry.dispose();
+  const mats = obj.material ? [].concat(obj.material) : [];
+  mats.forEach(m => {
+    if (m && m.userData && m.userData.disposeMap && m.map) m.map.dispose();
+    if (m) m.dispose();
+  });
+  if (obj.children) {
+    for (let i = obj.children.length - 1; i >= 0; i--) disposeTree(obj.children[i]);
+  }
+}
+function clearGroup(group) {
+  for (let i = group.children.length - 1; i >= 0; i--) {
+    const child = group.children[i];
+    group.remove(child);
+    disposeTree(child);
+  }
+}
+
+function rulesSheet(onClose) {
+  const sheet = el('div', { class: 'sheet' });
+  sheet.innerHTML = [
+    '<h2>How the ledger is played</h2>',
+    '<p>Four players, four rounds. Each round the contract gets harder. The Boss rotates clockwise and leads the round.</p>',
+    '<h3>A turn</h3><ol>',
+    '<li><b>Draw</b> 2 cards from the deck, or take the top discard.</li>',
+    '<li><b>Roll</b> 5 dice, with up to 2 rerolls. Tap dice to lock them.</li>',
+    '<li><b>Meld</b> face-up sets and runs, or one face-down Dirty meld.</li>',
+    '<li><b>Bluff window.</b> Anyone else may call a Dirty meld before the turn goes on.</li>',
+    '<li><b>Discard</b> 1 card. Playing or discarding your last card goes out for +25.</li>',
+    '</ol>',
+    '<h3>Contracts</h3><ul>',
+    '<li>Round 1: 2 sets of 3</li>',
+    '<li>Round 2: 1 set of 3 and 1 run of 4</li>',
+    '<li>Round 3: 2 sets of 4</li>',
+    '<li>Round 4: 1 set of 4 and 1 run of 5</li>',
+    '</ul>',
+    '<p>A set is 3 or more cards of the same rank. A run is 4 or more consecutive ranks in one suit: Ace, 2, 3, 4, 5, 6, 7, 8, 9, 10, Jack, Queen, King. Ace is low. A run does not wrap from King to Ace. At most one Wild per meld. Wilds score 0. Ace scores 1, Jack 11, Queen 12, and King 13. You must lay the whole contract in one turn before you can lay extra melds or lay off on anyone.</p>',
+    '<h3>Dice</h3><ul>',
+    '<li>Three or more 6s: <b>Bust.</b> The cards you drew this turn are discarded and you skip the meld.</li>',
+    '<li>Three of a kind, not 6s: double one of your face-up melds this round. It can be doubled again later.</li>',
+    '<li>Four of a kind: raid an opponent and steal 1 card from a face-up meld, or 2 if they wear the Crown.</li>',
+    '<li>Five of a kind: draw 3 bonus cards.</li>',
+    '</ul>',
+    '<h3>Dirty melds</h3>',
+    '<p>Lay cards face-down and declare what they are. Say it on Discord if you want. If nobody calls, it scores double the <em>declared</em> value. If the call is wrong, the caller loses 10 and the meld flips face-up. If the call is right, the liar loses 10, the caller gains 10, and the cards are discarded. A run declared in the Boss suit is doubled again.</p>',
+    '<h3>Boss, Crown, trades</h3>',
+    '<p>The Boss secretly picks a suit. Cards of that suit score double inside melds, not in the hand penalty. The Boss may claim a different suit out loud until the reveal. After round 1, the score leader wears the Crown. Trailing players may openly trade one card with each other, once per turn. A tied Crown goes to whoever has gone out more often, then the lower seat.</p>',
+    '<h3>The deck</h3>',
+    '<p>270 cards: five copies of Ace through King in all four suits, plus 10 Wilds. Each round starts with an empty table. The host presses Deal Cards. If the stock runs out, the discard pile is shuffled back in and its top card stays.</p>'
+  ].join('');
+  const close = el('button', { class: 'gold', type: 'button', text: 'Back to the table' });
+  close.addEventListener('click', onClose);
+  sheet.appendChild(close);
+  return sheet;
+}
+
+function freshLine(view) {
+  const items = view.arrivals || [];
+  if (!items.length) return '';
+  const me = view.players.find(p => p.isYou);
+  const hand = (me && me.hand) || [];
+  const names = { deck: 'from the deck', discard: 'from the discard', bonus: 'as a bonus', raid: 'from a raid', trade: 'from a trade' };
+  const groups = {};
+  items.forEach(a => {
+    const c = hand.find(x => x.id === a.id);
+    if (!c) return;
+    if (!groups[a.source]) groups[a.source] = [];
+    groups[a.source].push(cardName(c));
+  });
+  const bits = Object.keys(groups).map(src => groups[src].join(' ') + ' ' + (names[src] || ''));
+  return bits.length ? 'Just in: ' + bits.join(', ') + '. ' : '';
+}
+
+class TableApp {
+  constructor() {
+    this.selected = new Set();
+    this.botDelay = 700;
+    this.mode = null;
+    this.view = null;
+    this.game = null;
+    this.seat = 0;
+    this.isHost = false;
+    this.table = null;
+    this.roomId = '';
+    this.lobbyNames = [];
+    this.busy = false;
+    this._timer = null;
+    this._bluffTimer = null;
+    this.bluffLeft = null;
+    this.hostTries = 0;
+    this.dirtyOpen = false;
+  }
+  toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(this._tt);
+    this._tt = setTimeout(() => t.classList.remove('show'), 3200);
+  }
+  readName() {
+    const v = cleanName(document.getElementById('name').value || 'You');
+    try { localStorage.setItem('familyLedgerName', v); } catch (e) {}
+    return v;
+  }
+  showLobby() {
+    document.getElementById('boot').classList.add('hidden');
+    document.getElementById('game').classList.add('hidden');
+    document.getElementById('lobby').classList.remove('hidden');
+  }
+  showGame() {
+    document.getElementById('boot').classList.add('hidden');
+    document.getElementById('lobby').classList.add('hidden');
+    document.getElementById('game').classList.remove('hidden');
+    if (!this.table && window.THREE && THREE.OrbitControls) {
+      try { this.table = new Table3D(document.getElementById('c'), (hit) => this.onPick(hit)); }
+      catch (err) { this.toast('The 3D table could not start. The controls below still work.'); }
+    }
+    const fit = () => { if (this.table) this.table.resize(); };
+    fit();
+    requestAnimationFrame(fit);
+  }
+  leave() {
+    clearTimeout(this._timer); this._timer = null;
+    clearTimeout(this._bluffTimer); this._bluffTimer = null;
+    if (this.peer) { try { this.peer.destroy(); } catch (e) {} }
+    this.peer = null; this.conn = null; this.game = null; this.mode = null; this.isHost = false;
+    this.view = null; this.lobbyNames = [];
+    document.getElementById('lobby-room').classList.add('hidden');
+    document.getElementById('modal').classList.add('hidden');
+    this.showLobby();
+  }
+  startSolo() {
+    const name = this.readName();
+    this.mode = 'solo';
+    this.isHost = false;
+    this.seat = 0;
+    this.selected = new Set();
+    this.game = new Game({
+      names: [name, 'Aunt Mae', 'Uncle Sal', 'Cousin Vinnie'],
+      bots: [false, true, true, true],
+      rng: Math.random
+    });
+    this.game.start();
+    this.showGame();
+    this.push();
+    this.schedule();
+  }
+  push() {
+    if (this.game) this.render(this.game.viewFor(this.seat));
+  }
+  act(name, args) {
+    args = args || [];
+    if (!ACTIONS.has(name)) return;
+    if (this.mode === 'client') {
+      if (!this.conn || !this.conn.open) { this.toast('Not connected to the host.'); return; }
+      if (this.busy) return;
+      this.busy = true;
+      this.conn.send({ t: 'act', action: name, args: args });
+      setTimeout(() => { this.busy = false; }, 600);
+      return;
+    }
+    if (!this.game) return;
+    const seat = this.mode === 'solo' ? 0 : 0;
+    const res = this.game[name](seat, ...args);
+    if (!res || !res.ok) { this.toast((res && res.error) || 'Illegal move'); return; }
+    this.dirtyOpen = false;
+    this.publish();
+    this.schedule();
+  }
+  drivingBots() {
+    return this.mode === 'solo' || this.mode === 'host';
+  }
+  publish() {
+    if (this.mode === 'host') this.broadcast();
+    else this.push();
+  }
+  onPick(hit) {
+    if (!this.view || !hit) return;
+    if (hit.type === 'hand') { this.toggle(hit.id); return; }
+    if (hit.type === 'die' && this.view.yourTurn && this.view.phase === 'dice' && this.view.rollsUsed > 0 && this.view.rollsUsed < 3) {
+      this.act('toggleLock', [hit.index]);
+    }
+    if (hit.type === 'raid') this.act('chooseRaidCard', [hit.id]);
+    if (hit.type === 'double') this.act('chooseDouble', [hit.id]);
+  }
+  toggle(id) {
+    if (this.selected.has(id)) this.selected.delete(id); else this.selected.add(id);
+    this.renderHand();
+    if (this.table && this.view) this.table.syncHand();
+  }
+  schedule() {
+    if (!this.drivingBots() || this._timer) return;
+    const step = () => {
+      this._timer = null;
+      const g = this.game;
+      if (!g || g.paused || !this.drivingBots()) return;
+      if (g.phase === 'deal' || g.phase === 'roundEnd' || g.phase === 'gameEnd') { this.publish(); return; }
+      if (g.phase === 'bluff') {
+        const bot = [0, 1, 2, 3].find(s => g.players[s].bot && s !== g.bluff.owner && !g.bluff.passed.has(s));
+        if (bot != null) {
+          const d = decideBluff(g, bot);
+          g[d.action](bot, ...(d.args || []));
+          this.publish();
+          this._timer = setTimeout(step, this.botDelay);
+          return;
+        }
+        this.ensureBluffTimer();
+        this.publish();
+        return;
+      }
+      let seat = g.turn;
+      if (g.phase === 'bossPick') seat = g.bossSeat;
+      if (g.phase === 'trade') seat = g.pendingTrade.to;
+      if (!g.players[seat] || !g.players[seat].bot) { this.publish(); return; }
+      const d = decideBot(g, seat);
+      if (!d) { this.toast('A bot could not find a legal move.'); return; }
+      const res = g[d.action](seat, ...(d.args || []));
+      if (!res || !res.ok) { this.toast((res && res.error) || 'Bot error'); return; }
+      if (d.action === 'toggleLock') {
+        for (let guard = 0; guard < 6; guard++) {
+          const nxt = decideBot(g, seat);
+          if (!nxt || nxt.action !== 'toggleLock') break;
+          const more = g[nxt.action](seat, ...(nxt.args || []));
+          if (!more || !more.ok) break;
+        }
+      }
+      this.publish();
+      this._timer = setTimeout(step, this.botDelay);
+    };
+    this._timer = setTimeout(step, this.botDelay);
+  }
+  ensureBluffTimer() {
+    if (this._bluffTimer || !this.game || this.game.phase !== 'bluff') return;
+    const end = Date.now() + 12000;
+    const tick = () => {
+      const g = this.game;
+      if (!g || g.phase !== 'bluff') { this._bluffTimer = null; this.bluffLeft = null; return; }
+      this.bluffLeft = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      const status = document.getElementById('status');
+      if (status && this.view) status.textContent = this.statusText(this.view);
+      if (this.bluffLeft <= 0) {
+        [0, 1, 2, 3].forEach(s => {
+          if (s !== g.bluff.owner && !g.bluff.passed.has(s)) g.passBluff(s);
+        });
+        this._bluffTimer = null;
+        this.bluffLeft = null;
+        this.publish();
+        this.schedule();
+        return;
+      }
+      this._bluffTimer = setTimeout(tick, 300);
+    };
+    this._bluffTimer = setTimeout(tick, 300);
+  }
+  playUntil(pred, max) {
+    clearTimeout(this._timer); this._timer = null;
+    const g = this.game;
+    let n = 0;
+    max = max || 8000;
+    while (g && g.phase !== 'gameEnd' && n < max && !(pred && pred(g))) {
+      n++;
+      let seat, decision;
+      if (g.phase === 'roundEnd') { seat = 0; decision = { action: 'advance', args: [] }; }
+      else if (g.phase === 'bluff') {
+        seat = [0, 1, 2, 3].find(s => s !== g.bluff.owner && !g.bluff.passed.has(s));
+        decision = seat == null ? null : decideBluff(g, seat);
+      } else if (g.phase === 'trade') { seat = g.pendingTrade.to; decision = decideBot(g, seat); }
+      else if (g.phase === 'deal') { seat = 0; decision = { action: 'dealRound', args: [] }; }
+      else if (g.phase === 'bossPick') { seat = g.bossSeat; decision = decideBot(g, seat); }
+      else { seat = g.turn; decision = decideBot(g, seat); }
+      if (!decision) return { ok: false, error: 'no decision', phase: g.phase, n: n };
+      const res = g[decision.action](seat, ...(decision.args || []));
+      if (!res || !res.ok) return { ok: false, error: res && res.error, action: decision.action, phase: g.phase, n: n };
+    }
+    this.push();
+    return { ok: true, n: n, phase: g.phase, round: g.round };
+  }
+  statusText(view) {
+    if (view.paused) return view.pauseReason || 'Paused.';
+    const actor = view.players.find(p => p.seat === view.turn);
+    const name = actor ? actor.name : 'Someone';
+    if (view.phase === 'bossPick') {
+      return view.you === view.bossSeat
+        ? 'You are the Boss. Secretly choose the suit that will score double. You can name a different one out loud.'
+        : name + ' is the Boss and is locking a secret suit.';
+    }
+    if (view.phase === 'bluff') {
+      const who = view.players.find(p => p.seat === view.bluff.owner);
+      const left = this.bluffLeft != null ? ' ' + this.bluffLeft + 's left.' : '';
+      if (view.you === view.bluff.owner) return 'Your dirty meld is on the table. Waiting to see if anyone calls.' + left;
+      if (view.bluff.youPassed) return 'You passed on the bluff.' + left;
+      return (who ? who.name : 'Someone') + ' declares ' + declText(view.bluff.declaration) + '. Call it or pass.' + left;
+    }
+    if (view.phase === 'trade' && view.pendingTrade) {
+      const from = view.players.find(p => p.seat === view.pendingTrade.from);
+      if (view.pendingTrade.to === view.you) return (from ? from.name : 'A player') + ' offers ' + cardName(view.pendingTrade.offer) + '. Choose a card to give back, or decline.';
+      return (from ? from.name : 'A player') + ' is trading with another trailer.';
+    }
+    if (view.phase === 'roundEnd') return 'Round over. The secret suit is revealed.';
+    if (view.phase === 'gameEnd') return 'The ledger is closed.';
+    if (view.phase === 'deal') {
+      return view.you === 0
+        ? 'No cards are dealt. Press Deal Cards when you are ready.'
+        : 'No cards are dealt. Waiting for the host to deal.';
+    }
+    const fresh = freshLine(view);
+    if (view.phase === 'draw') {
+      if (!view.yourTurn) return name + ' is drawing. A turn takes 2 from the deck, or the top discard, not both.';
+      return fresh + 'Draw 2 from the deck, or take the top discard. You cannot do both.';
+    }
+    if (view.phase === 'dice') {
+      if (!view.rollsUsed) {
+        return view.yourTurn
+          ? fresh + 'Roll 5 dice. You can lock dice and reroll twice. Three or more 6s is a bust.'
+          : name + ' is about to roll 5 dice.';
+      }
+      const a = analyzeDice(view.dice);
+      const left = 3 - view.rollsUsed;
+      let meaning = 'No three of a kind.';
+      if (a.type === 'bust') meaning = 'Three or more 6s. Accepting busts: the cards drawn this turn are discarded and melding is skipped.';
+      else if (a.type === 'five') meaning = 'Five ' + a.face + 's. Accepting draws 3 bonus cards.';
+      else if (a.type === 'four') meaning = 'Four ' + a.face + 's. Accepting takes 1 face-up card, or 2 from the Crown.';
+      else if (a.type === 'three') meaning = 'Three ' + a.face + 's. Accepting doubles one face-up meld this round.';
+      const lead = (view.yourTurn ? fresh + 'Rolled ' : name + ' rolled ') + view.dice.join(' ') + '. ' + meaning;
+      if (!view.yourTurn) return lead;
+      const reroll = left > 0 ? ' ' + left + ' reroll' + (left === 1 ? '' : 's') + ' left. Tap a die to lock it.' : ' No rerolls left. Accept the dice.';
+      return lead + reroll;
+    }
+    if (!view.yourTurn) return name + ' is playing.';
+    if (view.phase === 'diceEffect' && view.effect) {
+      if (view.effect.type === 'double') return 'Three of a kind. Choose one of your face-up melds to double.';
+      if (view.effect.type === 'raid') {
+        const need = view.effect.need || (view.bountySeat == null ? 1 : 2);
+        return view.effect.target == null
+          ? 'Four of a kind. Steal 1 face-up card, or 2 from the Crown.'
+          : 'Steal ' + Math.max(1, (view.effect.need || 1) - (view.effect.stolen || []).length) + ' more from that player.';
+      }
+    }
+    if (view.phase === 'discard') return view.effect && view.effect.type === 'bust'
+      ? 'Bust. The cards you just drew are gone. Discard 1 card.'
+      : 'Discard 1 card to end your turn.';
+    const me = view.players.find(p => p.isYou);
+    if (view.phase === 'meld') {
+      if (!(me && me.opened)) {
+        return fresh + 'Opening requirement: ' + (view.contract ? view.contract.label : '') + '. Lay that whole requirement at once. Extra melds, lay-offs, and trades stay unavailable until you open. A dirty meld does not open you. Or discard.';
+      }
+      const trail = view.round >= 2 && view.bountySeat != null && view.bountySeat !== view.you && !view.tradeUsed;
+      return fresh + 'You are open. Lay a set or run, lay off on a face-up meld, slap down one dirty meld, or discard.'
+        + (view.bountySeat === view.you ? ' The Crown cannot trade.' : (trail ? ' You may trade one card with another trailer.' : ' Trading is closed this turn.'));
+    }
+    return fresh + 'Your turn.';
+  }
+  render(view) {
+    this.view = view;
+    this.seat = view.you;
+    const me = view.players.find(p => p.isYou);
+    const live = new Set((me && me.hand ? me.hand : []).map(c => c.id));
+    Array.from(this.selected).forEach(id => { if (!live.has(id)) this.selected.delete(id); });
+    document.getElementById('roundlabel').textContent = 'Round ' + view.round + (view.you === view.bossSeat && view.bossSuit && !view.bossRevealed ? ' \u00b7 secret ' + suitInfo(view.bossSuit).sym : '');
+    document.getElementById('contract').textContent = view.contract ? view.contract.label : '';
+    const scores = document.getElementById('scores');
+    clear(scores);
+    view.players.forEach(p => {
+      const pill = el('div', { class: 'pill' + (p.seat === view.turn ? ' turn' : '') + (p.isYou ? ' you' : '') });
+      const nm = el('span', { text: (p.isBounty ? '\u265B ' : '') + p.name + (p.isBoss ? ' \u25C6' : '') });
+      const sc = el('b', { text: String(p.score) });
+      pill.appendChild(nm); pill.appendChild(sc); scores.appendChild(pill);
+    });
+    document.getElementById('meldsline').textContent = view.players.map(p => {
+      const ms = p.melds.map(m => (m.dirty ? 'DIRTY ' : '') + m.label + (m.multiplier > 1 ? ' \u00d7' + m.multiplier : '')).join(', ');
+      return p.name + ': ' + (ms || '\u2014');
+    }).join('  \u00b7  ');
+    const status = document.getElementById('status');
+    status.textContent = this.statusText(view);
+    status.className = (view.effect && view.effect.type === 'bust') ? 'bad' : (view.yourTurn ? 'good' : '');
+    this.renderActions();
+    this.renderHand();
+    const sortBtn = document.getElementById('btn-sort');
+    if (sortBtn) {
+      const has = !!(me && me.hand && me.hand.length);
+      sortBtn.disabled = !has;
+      sortBtn.classList.toggle('hidden', !view || view.phase === 'deal');
+    }
+    const log = document.getElementById('log');
+    log.textContent = (view.log || []).slice().reverse().join('\n');
+    if (this.table) this.table.setView(view, this.selected);
+    this.renderModal();
+  }
+  renderActions() {
+    const view = this.view;
+    const box = document.getElementById('actions');
+    clear(box);
+    if (!view) return;
+    const add = (label, fn, cls) => {
+      const b = el('button', { type: 'button', class: cls || '', text: label });
+      b.addEventListener('click', fn);
+      box.appendChild(b);
+      return b;
+    };
+    const me = view.players.find(p => p.isYou);
+    if (view.phase === 'deal') {
+      if (view.you === 0) add('Deal Cards', () => this.act('dealRound'), 'gold');
+      return;
+    }
+    if (view.phase === 'bossPick' && view.you === view.bossSeat) {
+      SUITS.forEach(s => add(s.sym + ' ' + s.name, () => this.act('chooseBossSuit', [s.id]), 'gold'));
+      return;
+    }
+    if (view.phase === 'draw' && view.yourTurn) {
+      const canDeck = view.deckCount > 0 || view.discardCount > 1;
+      const canDis = view.discardCount > 0 && view.discardTop;
+      if (canDeck) add('Draw 2', () => this.act('drawDeck'), 'gold');
+      if (canDis) add('Take ' + cardName(view.discardTop), () => this.act('drawDiscard'));
+      return;
+    }
+    const showDice = view.dice.some(d => d > 0) || (view.phase === 'dice' && view.yourTurn);
+    if (showDice && (view.phase === 'dice' || view.phase === 'diceEffect' || view.dice.some(d => d > 0))) {
+      view.dice.forEach((d, i) => {
+        const b = el('button', { type: 'button', class: 'diebtn' + (view.locks[i] ? ' locked' : ''), text: faceGlyph(d) });
+        b.setAttribute('aria-label', 'Die ' + (i + 1) + (d ? ' showing ' + d : '') + (view.locks[i] ? ', locked' : ''));
+        if (view.yourTurn && view.phase === 'dice' && view.rollsUsed > 0 && view.rollsUsed < 3) {
+          b.addEventListener('click', () => this.act('toggleLock', [i]));
+        }
+        box.appendChild(b);
+      });
+    }
+    if (view.phase === 'dice' && view.yourTurn) {
+      if (!view.rollsUsed) add('Roll dice', () => this.act('rollDice'), 'gold');
+      else {
+        if (view.rollsUsed < 3) {
+          const reroll = add('Reroll (' + (3 - view.rollsUsed) + ')', () => this.act('rollDice'));
+          if (view.locks.every(Boolean)) {
+            reroll.disabled = true;
+            reroll.title = 'Unlock a die before rerolling. Locked dice stay as they are.';
+          }
+        }
+        add('Accept dice', () => this.act('acceptDice'), 'gold');
+      }
+    }
+    if (view.phase === 'diceEffect' && view.yourTurn && view.effect && view.effect.type === 'double') {
+      (me.melds || []).filter(m => m.faceUp).forEach(m => add('Double ' + m.label, () => this.act('chooseDouble', [m.id]), 'gold'));
+    }
+    if (view.phase === 'diceEffect' && view.yourTurn && view.effect && view.effect.type === 'raid') {
+      let targets = 0;
+      view.players.forEach(p => {
+        if (p.isYou || !p.melds) return;
+        if (view.effect.target != null && view.effect.target !== p.seat) return;
+        p.melds.forEach(m => {
+          if (!m.faceUp || !m.cards) return;
+          m.cards.forEach(c => {
+            targets++;
+            add('Steal ' + cardName(c) + ' from ' + p.name, () => this.act('chooseRaidCard', [c.id]), p.isBounty ? 'gold' : '');
+          });
+        });
+      });
+      if (!targets) add('Continue', () => this.act('skipRaid'), 'gold');
+    }
+    if (view.phase === 'bluff' && view.bluff && view.you !== view.bluff.owner && !view.bluff.youPassed) {
+      add('Call bluff!', () => this.act('callBluff'), 'danger');
+      add('Pass', () => this.act('passBluff'), 'ghost');
+    }
+    if ((view.phase === 'meld' || view.phase === 'discard') && view.yourTurn) {
+      if (view.phase === 'meld' && me && !me.opened && !this.dirtyOpen) {
+        add('Suggest opening', () => this.suggest(), 'ghost');
+        add('Lay opening', () => this.act('layOpening', [Array.from(this.selected)]), 'gold');
+      }
+      if (view.phase === 'meld' && me && me.opened && !this.dirtyOpen) {
+        add('Lay set', () => this.act('laySet', [Array.from(this.selected)]));
+        add('Lay run', () => this.act('layRun', [Array.from(this.selected)]));
+        this.layoffButtons(add);
+      }
+      if (view.phase === 'meld' && !this.dirtyOpen) add('Dirty meld', () => this.openDirty(), 'danger');
+      if (view.phase === 'meld' && this.dirtyOpen) this.dirtyForm(box);
+      if (view.phase === 'meld' && view.round >= 2 && view.bountySeat != null && view.bountySeat !== view.you && !view.tradeUsed) {
+        view.players.forEach(p => {
+          if (p.isYou || p.seat === view.bountySeat) return;
+          add('Trade with ' + p.name, () => this.tradeWith(p.seat), 'ghost');
+        });
+      }
+      add('Discard', () => this.discardSelected(), 'gold');
+      if (this.selected.size) add('Clear', () => { this.selected.clear(); this.renderHand(); if (this.table) this.table.syncHand(); }, 'ghost');
+    }
+    if (view.phase === 'trade' && view.pendingTrade && view.pendingTrade.to === view.you) {
+      add('Give selected card', () => {
+        if (this.selected.size !== 1) { this.toast('Select exactly one card to give back.'); return; }
+        this.act('respondTrade', [Array.from(this.selected)[0]]);
+      }, 'gold');
+      add('Decline trade', () => this.act('respondTrade', [null]), 'ghost');
+    }
+  }
+  layoffButtons(add) {
+    const view = this.view;
+    const me = view.players.find(p => p.isYou);
+    if (!me || !me.hand || !this.selected.size) return;
+    const chosen = me.hand.filter(c => this.selected.has(c.id));
+    view.players.forEach(p => p.melds.forEach(m => {
+      if (!m.faceUp || !m.cards) return;
+      const trial = m.cards.concat(chosen);
+      const ok = m.kind === 'set' ? validSet(trial, 3) : validRun(trial, 4);
+      if (ok) add('Lay off on ' + p.name + ' (' + m.label + ')', () => this.act('layOff', [chosen.map(c => c.id), m.id]));
+    }));
+  }
+  suggest() {
+    const me = this.view.players.find(p => p.isYou);
+    const sug = suggestOpening(me.hand || [], this.view.contract.slots);
+    if (!sug) { this.toast('No opening meld in this hand yet.'); return; }
+    this.selected = new Set(sug.flatMap(part => part.cards.map(c => c.id)));
+    this.renderHand();
+    if (this.table) this.table.syncHand();
+    this.toast('Those cards fill ' + this.view.contract.label + '. Lay the opening, or change the selection.');
+  }
+  openDirty() {
+    if (this.selected.size < 3) { this.toast('Select at least 3 cards to hide in a dirty meld.'); return; }
+    this.dirtyOpen = true;
+    this.renderActions();
+  }
+  dirtyForm(box) {
+    const n = this.selected.size;
+    const kind = el('select');
+    kind.appendChild(new Option('Declare a set', 'set'));
+    if (n >= 4) kind.appendChild(new Option('Declare a run', 'run'));
+    const rank = el('select');
+    for (let r = 1; r <= MAX_RANK; r++) rank.appendChild(new Option(rankWord(r), String(r)));
+    rank.value = '13';
+    const suit = el('select');
+    SUITS.forEach(s => suit.appendChild(new Option(s.sym + ' ' + s.name, s.id)));
+    const start = el('select');
+    const refill = () => {
+      clear(start);
+      const len = n;
+      for (let r = 1; r <= MAX_RANK - len + 1; r++) start.appendChild(new Option(rankLabel(r) + ' to ' + rankLabel(r + len - 1), String(r)));
+      suit.style.display = kind.value === 'run' ? '' : 'none';
+      start.style.display = kind.value === 'run' ? '' : 'none';
+      rank.style.display = kind.value === 'set' ? '' : 'none';
+    };
+    kind.addEventListener('change', refill);
+    refill();
+    box.appendChild(kind); box.appendChild(rank); box.appendChild(suit); box.appendChild(start);
+    const go = el('button', { type: 'button', class: 'danger', text: 'Lay dirty (' + n + ')' });
+    go.addEventListener('click', () => {
+      const decl = kind.value === 'set'
+        ? { kind: 'set', rank: +rank.value, count: n }
+        : { kind: 'run', suit: suit.value, start: +start.value, length: n };
+      this.act('layDirty', [Array.from(this.selected), decl]);
+    });
+    const cancel = el('button', { type: 'button', class: 'ghost', text: 'Cancel' });
+    cancel.addEventListener('click', () => { this.dirtyOpen = false; this.renderActions(); });
+    box.appendChild(go); box.appendChild(cancel);
+  }
+  discardSelected() {
+    if (this.selected.size !== 1) { this.toast('Select exactly one card to discard.'); return; }
+    this.act('discard', [Array.from(this.selected)[0]]);
+  }
+  tradeWith(seat) {
+    if (this.selected.size !== 1) { this.toast('Select exactly one card to offer.'); return; }
+    this.act('proposeTrade', [seat, Array.from(this.selected)[0]]);
+  }
+  renderHand() {
+    const hand = document.getElementById('hand');
+    clear(hand);
+    if (!this.view) return;
+    const me = this.view.players.find(p => p.isYou);
+    const srcName = { deck: 'Deck', discard: 'Discard', bonus: 'Bonus', raid: 'Raid', trade: 'Trade' };
+    (me && me.hand ? me.hand : []).forEach(c => {
+      const fresh = (this.view.arrivals || []).find(a => a.id === c.id);
+      const b = el('button', { type: 'button', class: 'cardchip' + (c.wild ? ' wild' : (suitInfo(c.suit) && suitInfo(c.suit).red ? ' red' : '')) + (this.selected.has(c.id) ? ' sel' : '') + (fresh ? ' fresh' : '') });
+      b.setAttribute('aria-pressed', this.selected.has(c.id) ? 'true' : 'false');
+      if (fresh) b.title = 'Just received ' + (srcName[fresh.source] || 'a card').toLowerCase();
+      const tag = fresh ? '<span class="src">' + (srcName[fresh.source] || 'New') + '</span>' : '';
+      if (c.wild) b.innerHTML = '<span class="corner">\u2605</span><span class="big">W</span>' + tag;
+      else {
+        const sym = suitInfo(c.suit).sym;
+        b.innerHTML = '<span class="corner">' + rankLabel(c.rank) + sym + '</span><span class="big">' + sym + '</span>' + tag;
+      }
+      b.addEventListener('click', () => this.toggle(c.id));
+      hand.appendChild(b);
+    });
+  }
+  renderModal() {
+    const view = this.view;
+    const modal = document.getElementById('modal');
+    if (!view || (view.phase !== 'roundEnd' && view.phase !== 'gameEnd')) {
+      if (!modal.dataset.rules) modal.classList.add('hidden');
+      return;
+    }
+    modal.dataset.rules = '';
+    modal.classList.remove('hidden');
+    const sheet = el('div', { class: 'sheet' });
+    if (view.phase === 'gameEnd') {
+      const names = (view.winners || []).map(w => w.name).join(' and ');
+      const title = el('h2', { text: (view.winners || []).length > 1 ? 'Shared victory' : (names + ' closes the ledger') });
+      sheet.appendChild(title);
+    } else {
+      const info = suitInfo(view.bossSuit);
+      sheet.appendChild(el('h2', { text: 'Round ' + view.round + ' ends' }));
+      sheet.appendChild(el('p', { text: 'Secret suit: ' + (info ? info.sym + ' ' + info.name : 'none') + '. It doubled inside melds.' }));
+    }
+    const table = document.createElement('table');
+    table.className = 'scoretable';
+    table.innerHTML = '<tr><th>Player</th><th>Melds</th><th>Hand</th><th>Out</th><th>Round</th><th>Total</th></tr>';
+    (view.roundResult || []).forEach(row => {
+      const tr = document.createElement('tr');
+      [row.name, row.meldPts, row.penalty ? '-' + row.penalty : '0', row.go ? '+' + row.go : '', (row.roundPts >= 0 ? '+' : '') + row.roundPts, row.total].forEach(val => {
+        const td = document.createElement('td'); td.textContent = String(val); tr.appendChild(td);
+      });
+      table.appendChild(tr);
+    });
+    sheet.appendChild(table);
+    (view.roundResult || []).forEach(row => {
+      if (!row.details || !row.details.length) return;
+      const p = el('p', { class: 'muted', text: row.name + ': ' + row.details.map(d => d.label + ' ' + d.points).join(', ') });
+      sheet.appendChild(p);
+    });
+    if (view.phase === 'roundEnd') {
+      if (view.you === 0) {
+        const next = el('button', { class: 'gold', type: 'button', text: view.round >= 4 ? 'See the winner' : 'Next round' });
+        next.addEventListener('click', () => this.act('advance'));
+        sheet.appendChild(next);
+      } else sheet.appendChild(el('p', { text: 'Waiting for the host to start the next round.' }));
+    } else if (view.you === 0 || this.mode === 'solo') {
+      const again = el('button', { class: 'gold', type: 'button', text: 'Play again' });
+      again.addEventListener('click', () => this.again());
+      sheet.appendChild(again);
+    }
+    const lobby = el('button', { class: 'ghost', type: 'button', text: 'Leave table' });
+    lobby.addEventListener('click', () => this.leave());
+    sheet.appendChild(lobby);
+    clear(modal); modal.appendChild(sheet);
+  }
+  again() {
+    if (this.mode === 'solo') { this.startSolo(); return; }
+    if (!this.isHost) return;
+    const filled = seatsWithBots(this.lobbyNames.map(p => p.name));
+    this.game = new Game({ names: filled.names, bots: filled.bots, networked: true, rng: Math.random });
+    this.game.start();
+    this.broadcast();
+    this.schedule();
+  }
+  showRules() {
+    const modal = document.getElementById('modal');
+    modal.dataset.rules = '1';
+    modal.classList.remove('hidden');
+    clear(modal);
+    modal.appendChild(rulesSheet(() => {
+      modal.dataset.rules = '';
+      modal.classList.add('hidden');
+      if (this.view && (this.view.phase === 'roundEnd' || this.view.phase === 'gameEnd')) this.renderModal();
+    }));
+  }
+  host(attempt) {
+    if (!window.Peer) { this.toast('PeerJS did not load, so multiplayer is unavailable. Solo still works.'); return; }
+    attempt = attempt || 0;
+    if (attempt > 4) { this.toast('The room broker is busy. Try hosting again in a moment.'); return; }
+    if (this.peer) { try { this.peer.destroy(); } catch (e) {} }
+    const name = this.readName();
+    const id = makeRoomId();
+    this.isHost = true;
+    this.mode = 'host';
+    this.seat = 0;
+    this.lobbyNames = [{ seat: 0, name: name }];
+    this.game = null;
+    const peer = new Peer(id, peerOpts());
+    this.peer = peer;
+    peer.on('open', (openId) => {
+      this.roomId = openId;
+      this.renderLobby({ roomId: openId, players: this.lobbyNames.map(p => ({ seat: p.seat, name: p.name })), canStart: false }, true);
+    });
+    peer.on('connection', (conn) => {
+      conn.on('data', (msg) => this.onHostData(conn, msg));
+      conn.on('close', () => this.onHostDrop(conn));
+    });
+    peer.on('error', (err) => {
+      if (err && err.type === 'unavailable-id') { this.host(attempt + 1); return; }
+      this.toast('Could not host: ' + ((err && (err.message || err.type)) || 'network error'));
+    });
+  }
+  onHostData(conn, msg) {
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.t === 'hello') {
+      if (conn._seat != null) return;
+      if (this.game || this.lobbyNames.length >= 4) {
+        try { conn.send({ t: 'full' }); conn.close(); } catch (e) {}
+        return;
+      }
+      const seat = this.lobbyNames.length;
+      conn._seat = seat;
+      this.lobbyNames.push({ seat: seat, name: cleanName(msg.name), conn: conn });
+      this.broadcastLobby();
+      return;
+    }
+    if (msg.t === 'act' && this.game && ACTIONS.has(msg.action) && conn._seat != null) {
+      const args = Array.isArray(msg.args) ? msg.args.slice(0, 3) : [];
+      const res = this.game[msg.action](conn._seat, ...args);
+      if (!res || !res.ok) {
+        try { conn.send({ t: 'reject', message: (res && res.error) || 'Illegal move' }); } catch (e) {}
+      }
+      this.broadcast();
+      this.schedule();
+    }
+  }
+  onHostDrop(conn) {
+    const who = this.lobbyNames.find(p => p.conn === conn);
+    if (!who) return;
+    if (!this.game) {
+      this.lobbyNames = [this.lobbyNames[0]].concat(this.lobbyNames.slice(1).filter(p => p.conn !== conn));
+      this.lobbyNames.forEach((p, i) => { p.seat = i; if (p.conn) p.conn._seat = i; });
+      this.broadcastLobby();
+      return;
+    }
+    this.game.paused = true;
+    this.game.pauseReason = who.name + ' disconnected. This hand is paused.';
+    this.broadcast();
+  }
+  broadcastLobby() {
+    const payload = {
+      t: 'lobby',
+      roomId: this.roomId,
+      players: this.lobbyNames.map(p => ({ seat: p.seat, name: p.name })),
+      canStart: this.lobbyNames.length >= 2
+    };
+    this.renderLobby(payload, true);
+    this.lobbyNames.forEach(p => {
+      if (!p.conn) return;
+      const msg = Object.assign({ you: p.seat }, payload);
+      const send = () => { try { p.conn.send(msg); } catch (e) {} };
+      if (p.conn.open) send(); else p.conn.on('open', send);
+    });
+  }
+  broadcast() {
+    if (!this.game) return this.broadcastLobby();
+    this.render(this.game.viewFor(0));
+    this.lobbyNames.forEach(p => {
+      if (!p.conn || !p.conn.open) return;
+      try { p.conn.send({ t: 'state', view: this.game.viewFor(p.seat) }); } catch (e) {}
+    });
+  }
+  renderLobby(msg, isHost) {
+    this.showLobby();
+    document.getElementById('lobby-room').classList.remove('hidden');
+    document.getElementById('room-code').textContent = msg.roomId || '';
+    const seats = document.getElementById('lobby-seats');
+    clear(seats);
+    const seated = (msg.players || []).length;
+    const openSeats = 4 - seated;
+    for (let i = 0; i < 4; i++) {
+      const p = (msg.players || []).find(x => x.seat === i);
+      const empty = seated >= 2 ? 'Bot' : 'Waiting\u2026';
+      seats.appendChild(el('div', { class: 'pill', text: (i + 1) + '. ' + (p ? p.name : empty) }));
+    }
+    const start = document.getElementById('btn-start');
+    const ready = seated >= 2;
+    start.disabled = !isHost || !ready;
+    start.title = start.disabled ? 'Two people have to sit down before the hand can start.' : 'Start the hand';
+    const note = document.getElementById('lobby-note');
+    if (note) {
+      const fill = openSeats > 0 ? ' Empty seats will be filled by bots when the host starts.' : '';
+      if (!isHost) note.textContent = 'Waiting for the host to start.' + fill;
+      else if (!ready) note.textContent = 'Start stays locked until one more person sits down. Empty seats will be filled by bots.';
+      else if (openSeats) note.textContent = 'Empty seats will be filled by bots when you start.';
+      else note.textContent = 'Everyone is here. Start when you are ready.';
+    }
+    start.classList.toggle('hidden', !isHost);
+    document.getElementById('btn-copy').classList.toggle('hidden', !isHost);
+  }
+  startMulti() {
+    if (!this.isHost || this.lobbyNames.length < 2) return;
+    const filled = seatsWithBots(this.lobbyNames.map(p => p.name));
+    this.game = new Game({
+      names: filled.names,
+      bots: filled.bots,
+      networked: true,
+      rng: Math.random
+    });
+    this.game.start();
+    this.showGame();
+    this.broadcast();
+    this.schedule();
+  }
+  join(raw) {
+    if (!window.Peer) { this.toast('PeerJS did not load, so multiplayer is unavailable. Solo still works.'); return; }
+    const id = parseRoom(raw);
+    if (!id) { this.toast('Enter a room ID or invite link.'); return; }
+    const name = this.readName();
+    if (this.peer) { try { this.peer.destroy(); } catch (e) {} }
+    this.mode = 'client';
+    this.isHost = false;
+    this.game = null;
+    const peer = new Peer(undefined, peerOpts());
+    this.peer = peer;
+    peer.on('open', () => {
+      const conn = peer.connect(id, { reliable: true });
+      this.conn = conn;
+      const failTimer = setTimeout(() => this.toast('Still trying to reach that room. Check the code and that the host is waiting.'), 8000);
+      conn.on('open', () => { clearTimeout(failTimer); conn.send({ t: 'hello', name: name }); });
+      conn.on('data', (msg) => this.onClientData(msg));
+      conn.on('close', () => { this.toast('Disconnected from the host.'); });
+      conn.on('error', () => this.toast('The connection to the host failed.'));
+    });
+    peer.on('error', (err) => {
+      const type = err && err.type;
+      if (type === 'peer-unavailable') this.toast('No open room with that ID. The host has to stay on the page.');
+      else this.toast('Could not join: ' + ((err && (err.message || err.type)) || 'network error'));
+    });
+  }
+  onClientData(msg) {
+    this.busy = false;
+    if (!msg) return;
+    if (msg.t === 'full') { this.toast('That room is full or the hand already started.'); return; }
+    if (msg.t === 'lobby') { this.seat = msg.you; this.roomId = msg.roomId; this.renderLobby(msg, false); return; }
+    if (msg.t === 'reject') { this.toast(msg.message || 'Illegal move'); return; }
+    if (msg.t === 'state' && msg.view) {
+      this.seat = msg.view.you;
+      this.showGame();
+      this.render(msg.view);
+    }
+  }
+  async copyInvite() {
+    const id = this.roomId;
+    if (!id) return;
+    const text = 'Join my Family Ledger table: ' + inviteLink(id) + '\nRoom ID: ' + id;
+    const ok = await copyText(text);
+    this.toast(ok ? 'Invite copied. Paste it in Discord.' : text);
+  }
+}
+
+function boot() {
+  const bootEl = document.getElementById('boot');
+  const app = new TableApp();
+  window.__FL = app;
+  try {
+    const saved = localStorage.getItem('familyLedgerName');
+    if (saved) document.getElementById('name').value = saved;
+  } catch (e) {}
+  if (!document.getElementById('name').value) document.getElementById('name').value = 'You';
+  const invited = new URLSearchParams(location.search).get('room');
+  if (invited) {
+    document.getElementById('room').value = invited;
+    const banner = document.getElementById('invite-banner');
+    banner.classList.remove('hidden');
+    banner.textContent = 'You are invited to room ' + invited + '. Enter your name and tap Join Room.';
+  }
+  document.getElementById('btn-solo').addEventListener('click', () => app.startSolo());
+  document.getElementById('btn-host').addEventListener('click', () => app.host(0));
+  document.getElementById('btn-join').addEventListener('click', () => app.join(document.getElementById('room').value));
+  document.getElementById('btn-rules').addEventListener('click', () => app.showRules());
+  document.getElementById('btn-ingame-rules').addEventListener('click', () => app.showRules());
+  document.getElementById('btn-sort').addEventListener('click', () => app.act('sortHand'));
+  document.getElementById('btn-leave').addEventListener('click', () => app.leave());
+  document.getElementById('btn-leave-game').addEventListener('click', () => app.leave());
+  document.getElementById('btn-copy').addEventListener('click', () => app.copyInvite());
+  document.getElementById('btn-start').addEventListener('click', () => app.startMulti());
+  if (!window.THREE || !THREE.OrbitControls) {
+    bootEl.textContent = 'Three.js failed to load. Check your connection and refresh. The table needs it.';
+    return;
+  }
+  if (!window.Peer) app.toast('PeerJS did not load. You can still play solo.');
+  app.showLobby();
+}
+
+if (typeof document !== 'undefined' && !(typeof process !== 'undefined' && process.env && process.env.FL_TEST === '1')) {
+  const start = () => {
+    if (window.THREE && THREE.OrbitControls) { boot(); return; }
+    const giveUp = setTimeout(() => {
+      if (!window.THREE || !THREE.OrbitControls) {
+        const bootEl = document.getElementById('boot');
+        if (bootEl) bootEl.textContent = 'Three.js failed to load. Check your connection and refresh.';
+      }
+    }, 12000);
+    window.addEventListener('fl-libs', () => { clearTimeout(giveUp); boot(); }, { once: true });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+}
+
+</script>
+</body>
+</html>
